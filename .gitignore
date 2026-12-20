@@ -1,0 +1,27 @@
+# Machine-specific settings and secrets
+.env
+.env.*
+!.env.example
+/storage/
+*.log
+*.local
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+test-results/
+playwright-report/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
