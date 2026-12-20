@@ -18,6 +18,9 @@ test("Connected, lost database, lost API and recovered", async ({ page }) => {
   const api = page.getByRole("listitem").filter({ hasText: "Máy chủ API" });
   const db = page.getByRole("listitem").filter({ hasText: "Cơ sở dữ liệu" });
   await expect(heading).toHaveText("Studio sẵn sàng");
+  state = "unconfigured";
+  await refresh.click();
+  await expect(page.getByText(/Điền DB_PASSWORD trong apps\/backend\/\.env/)).toBeVisible();
   state = "unavailable";
   await refresh.click();
   await expect(db).toContainText("Chưa kết nối");
@@ -40,7 +43,12 @@ test("Help dialog and narrow screen", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chờ kết nối API");
   await page.getByRole("button", { name: "Hướng dẫn" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("npm run dev");
+  await expect(dialog).toContainText("uvicorn app.main:app --reload");
+  await expect(dialog.getByRole("link", { name: "Tài liệu API" })).toHaveAttribute("href", /\/docs$/);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(360);

@@ -7,9 +7,9 @@ import { apiBase, checkConnection, type Connection } from "@/lib/api";
 const messages: Record<Connection | "checking", [string, string]> = {
   checking: ["Đang kiểm tra", "Đang kết nối tới FastAPI và PostgreSQL…"],
   connected: ["Studio sẵn sàng", "Đã kết nối cơ sở dữ liệu. Cả ba dịch vụ đều hoạt động."],
-  offline: ["Chờ kết nối API", "Mở start-api.cmd và nhập mật khẩu của tài khoản phim_ai_app."],
+  offline: ["Chờ kết nối API", "Chạy FastAPI trong thư mục apps/backend. Xem lệnh trong mục Hướng dẫn."],
   unavailable: ["Chờ dữ liệu", "Kiểm tra dịch vụ PostgreSQL và tài khoản kết nối của FastAPI."],
-  unconfigured: ["Chưa kết nối", "Khởi động lại API bằng start-api.cmd để nhập mật khẩu PostgreSQL."],
+  unconfigured: ["Chưa kết nối", "Điền DB_PASSWORD trong apps/backend/.env rồi khởi động lại FastAPI."],
   no_permission: ["Thiếu quyền", "Tài khoản ứng dụng cần quyền tạo bảng trong schema public."],
 };
 
@@ -127,12 +127,15 @@ export default function Home() {
           <h2 id="help-title">Chạy Phim AI trên máy</h2>
           <button aria-label="Đóng" onClick={() => help.current?.close()}><Icon name="close" size={21} /></button>
         </div>
-        <ol>
-          <li>Mở thư mục dự án và nhấp đúp vào <code>start-api.cmd</code>.</li>
-          <li>Nhập mật khẩu của <code>phim_ai_app</code> trong cửa sổ vừa mở rồi nhấn Enter. Mật khẩu được ẩn khi gõ.</li>
-          <li>Mở <code>start-web.cmd</code> và truy cập <code>http://127.0.0.1:3000</code>.</li>
-        </ol>
-        <p>Giữ hai cửa sổ mở khi sử dụng. Nếu mất kết nối, kiểm tra dịch vụ PostgreSQL và nhấn “Kiểm tra lại”.</p>
+        <p>Điền mật khẩu của <code>phim_ai_app</code> vào <code>DB_PASSWORD</code> trong <code>apps/backend/.env</code> ở lần đầu.</p>
+        <h3>CMD 1 · Giao diện</h3>
+        <pre><code>{String.raw`cd /d E:\phim-AI\apps\web
+npm run dev`}</code></pre>
+        <h3>CMD 2 · Backend</h3>
+        <pre><code>{String.raw`cd /d E:\phim-AI\apps\backend
+D:\PhimAI\.venv\Scripts\activate
+uvicorn app.main:app --reload`}</code></pre>
+        <p>Giữ hai cửa sổ mở. Chọn <a href={apiBase + "/docs"} target="_blank" rel="noreferrer">Tài liệu API</a> để thử các API. Nhấn <code>Ctrl+C</code> ở mỗi cửa sổ để dừng.</p>
       </dialog>
     </>
   );

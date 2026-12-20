@@ -123,16 +123,18 @@ ffprobe -version
 
 ### Chạy bản hiện tại
 
-Nếu mới tải dự án về máy, chạy `npm.cmd ci --cache D:\PhimAI\npm-cache` trong `E:\phim-AI\apps\web`. Sau đó mở `start-api.cmd` và `start-web.cmd` ở thư mục gốc. Truy cập [giao diện local](http://127.0.0.1:3000) và [trang thử API](http://127.0.0.1:8000/docs). Xem [cách kiểm thử và xử lý lỗi](../README.md).
+Nếu mới tải dự án về máy, chạy `npm ci --cache D:\PhimAI\npm-cache` trong CMD ở `E:\phim-AI\apps\web`. Trong `apps/backend`, sao chép `.env.example` thành `.env` nếu chưa có rồi điền `DB_PASSWORD` của tài khoản ứng dụng. Giữ nguyên bản mẫu để tránh đưa mật khẩu lên Git.
+
+Mở hai cửa sổ CMD theo [hướng dẫn chạy và xem dữ liệu trong pgAdmin](../README.md). Trong `apps/web`, chạy `npm run dev` rồi mở [giao diện local](http://127.0.0.1:3000). Trong `apps/backend`, chạy `D:\PhimAI\.venv\Scripts\uvicorn.exe app.main:app --reload` rồi mở [Swagger UI](http://127.0.0.1:8000/docs).
 
 | Thành phần | Cấu hình local |
 | --- | --- |
 | Next.js | API mặc định ở `http://127.0.0.1:8000`. Đổi bằng `NEXT_PUBLIC_API_BASE_URL` trong `apps/web/.env.local` nếu cần. [Biến NEXT_PUBLIC_ có thể được đọc từ trình duyệt](https://nextjs.org/docs/app/guides/environment-variables), chỉ dùng cho thông tin công khai. |
 | FastAPI | Mặc định CORS cho phép `http://127.0.0.1:3000` và `http://localhost:3000`. Có thể tùy chỉnh qua `CORS_ORIGINS`. |
-| PostgreSQL | Host `127.0.0.1`, port `5432`, DB `phim_ai`, user `phim_ai_app`. Trình khởi động hỏi mật khẩu tại máy, giữ trong bộ nhớ của tiến trình. Dùng SQLAlchemy với driver `postgresql+psycopg`. |
+| PostgreSQL | Host `127.0.0.1`, port `5432`, DB `phim_ai`, user `phim_ai_app`. FastAPI đọc mật khẩu từ `DB_PASSWORD` trong `apps/backend/.env` hoặc từ biến môi trường. Dùng SQLAlchemy với driver `postgresql+psycopg`. |
 | Git | Loại `.env`, `.env.local`, `.venv/`, `__pycache__/`, `.next/`, `node_modules/` và `/storage/` ở gốc khỏi Git. Chỉ lưu `.env.example` với giá trị minh họa. |
 
-Khi sửa backend, dừng cửa sổ API bằng `Ctrl+C` rồi mở lại `start-api.cmd`. Next.js tự cập nhật khi sửa giao diện. Mốc 1 mới bổ sung migration và bảng dự án. Mốc 3 mới cần worker và FFmpeg. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
+Uvicorn với `--reload` nạp lại khi sửa tệp Python. Khi sửa `.env`, nhấn `Ctrl+C` rồi chạy lại lệnh Uvicorn. Next.js tự cập nhật khi sửa giao diện. Mốc 1 mới bổ sung migration và bảng dự án. Mốc 3 mới cần worker và FFmpeg. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
 
 Dockerfile cho Render có thể viết khi chuẩn bị triển khai. Máy phát triển không cần Docker để chạy các bước ở trên.
 
