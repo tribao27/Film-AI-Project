@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from .config import Settings
 from .db import DatabaseStatus, check_database, make_engine
+from .storyboard import story_router
 
 
 class Health(BaseModel):
@@ -28,8 +29,9 @@ def create_app(settings: Settings) -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
     )
+    application.include_router(story_router(settings))
 
     @application.get("/health", response_model=Health, responses={503: {"model": Health}})
     def health(response: Response) -> Health:

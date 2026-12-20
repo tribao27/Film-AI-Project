@@ -12,7 +12,7 @@ test("Connected, lost database, lost API and recovered", async ({ page }) => {
       headers: { "Access-Control-Allow-Origin": "http://127.0.0.1:3000" },
     });
   });
-  await page.goto("/");
+  await page.goto("/system");
   const heading = page.getByRole("heading", { level: 1 });
   const refresh = page.getByRole("button", { name: "Kiểm tra lại" });
   const api = page.getByRole("listitem").filter({ hasText: "Máy chủ API" });
@@ -40,7 +40,7 @@ test("Connected, lost database, lost API and recovered", async ({ page }) => {
 test("Help dialog and narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.route(endpoint, (r) => r.abort());
-  await page.goto("/");
+  await page.goto("/system");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chờ kết nối API");
   await page.getByRole("button", { name: "Hướng dẫn" }).click();
   const dialog = page.getByRole("dialog");
@@ -57,7 +57,7 @@ test("Help dialog and narrow screen", async ({ page }) => {
 test("Real FastAPI and PostgreSQL connection", async ({ page }) => {
   test.skip(process.env.LIVE_DB !== "1", "Requires the local FastAPI server and PostgreSQL");
   const probe = page.waitForResponse((r) => r.url().endsWith("/health"));
-  await page.goto("/");
+  await page.goto("/system");
   const response = await probe;
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ api: "ok", database: "connected" });
