@@ -1,170 +1,275 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowLeft, ArrowUp, Camera, Check, CheckCheck, ChevronLeft, ChevronRight,
-  Clapperboard, FilePenLine, ImagePlus, LoaderCircle, PanelTop, RotateCcw, Sparkles, Undo2, Video, X } from "lucide-react";
-import { duration, generate, models, suggest, type Line, type Project, type Shot } from "@/lib/film";
-import { uploadClip, uploadImage } from "@/lib/export";
-import { Choices, Modal, Still } from "./studio-ui";
-import { ExportModal, Preview } from "./preview";
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Lock,
+  LockOpen,
+  Trash2,
+  Plus,
+  Copy,
+  ImagePlus,
+  Clapperboard,
+  Undo2,
+} from "lucide-react";
+import { useFilm } from "./workspace";
+import { AssetPicker, Media } from "./studio-ui";
+import { Preview } from "./preview";
+import { SceneVersions } from "./scene-versions";
+import { fresh, renderFilm, clock, type Shot } from "@/lib/film";
 
-export function Editor({film,update,saving,remix}:{film:Project;update:(next:Project)=>void;saving:"saving"|"saved"|"error";remix:(story:string)=>void}) {
-  const [index,setIndex]=useState(0);
-  const [dialog,setDialog]=useState<"export"|"story"|null>(null);
-  const [draft,setDraft]=useState(film.story);
-  const [instruction,setInstruction]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const [imageError,setImageError]=useState("");
-  const [undo,setUndo]=useState<Shot[]|null>(null);
-  const [proposal,setProposal]=useState<{line:Line;index:number;original:Shot}|null>(null);
-  const bottom=useRef<HTMLDivElement>(null);
-  const file=useRef<HTMLInputElement>(null);
-  const videoFile=useRef<HTMLInputElement>(null);
-  const [importing,setImporting]=useState(false);
-  const last=useRef(film);
-  const active=useRef(true);
-  const [seek,setSeek]=useState(0);
-  useEffect(()=>{active.current=true;return ()=>{active.current=false;};},[]);
-  useEffect(()=>{last.current=film;},[film]);
-  useEffect(()=>{
-    if(film.messages.length>1 || proposal)bottom.current?.scrollTo({top:bottom.current.scrollHeight});
-  },[film.messages.length,proposal,busy,error]);
-  const shot=film.shots[index];
-  const local=film.model==="local";
-
-  function change(i:number,part:Partial<Shot>,snapshot=false){
-    const current=last.current;
-    if(snapshot)setUndo(current.shots);
-    const shots=current.shots.map((s,k)=>k===i?{...s,...part}:s);
-    update({...current,shots,seconds:duration(shots)});
+export default function Storyboard() {
+  const { film, assets, added, update, base, saved } = useFilm();
+  const [index, focus] = useState(0),
+    [picker, open] = useState(false),
+    [undo, snap] = useState<Shot[] | null>(null),
+    [seek, jump] = useState(0);
+  const { shots } = film,
+    s = shots[index];
+  const [drag, dragging] = useState<number | null>(null);
+  function select(i: number) {
+    focus(i);
+    jump((n) => n + 1);
   }
-  function move(offset:number) {
-    const shots=[...film.shots];
-    const other=index+offset;
-    [shots[other],shots[index]]=[shots[index],shots[other]];
-    setUndo(film.shots);setIndex(other);setProposal(null);
-    update({...film,shots});
+  function replace(next: Shot[], i: number) {
+    snap(shots);
+    update({ shots: next });
+    select(i);
   }
-  async function importMedia(input:HTMLInputElement,video:boolean){
-    const chosen=input.files?.[0];input.value="";
-    if(!chosen||importing)return;
-    setImageError("");setImporting(true);
-    try{
-      const media=video?await uploadClip(chosen):{image:await uploadImage(chosen),clip:undefined};
-      if(!active.current)return;
-      change(last.current.shots.findIndex(s=>s.panel===shot.panel),media,true);
-      setSeek(n=>n+1);
-    } catch(e){
-      setImageError(video?(e as Error).message:"Không đọc được ảnh. Chọn JPG, WebP hoặc PNG tối đa 12 MB.");
-    } finally{setImporting(false);}
+  function patch(patch: Partial<Shot>, remember = false) {
+    if (remember) snap(shots);
+    update({ shots: shots.map((v) => (v === s ? { ...v, ...patch } : v)) }, "asset_id" in patch);
   }
-  async function send(value:string) {
-    if(!value.trim()||busy||proposal)return;
-    setError("");setBusy(true);setInstruction("");
-    const messages=[...film.messages,{who:"user" as const,text:value,model:film.model}].slice(-39);
-    update({...film,messages});
-    try {
-      const board=local?null:await generate(film.story,film,{current:film.shots,focus:index,instruction:value,messages:film.messages});
-      if(!active.current)return;
-      const line=board?.shots[index]??suggest(shot,value);
-      const reply=board?.reply??"Bản mẫu đề xuất cho cảnh "+(index+1)+". Ảnh minh họa được giữ nguyên.";
-      update({...last.current,messages:[...messages,{who:"ai" as const,text:reply,model:film.model}]});
-      setProposal({line,index,original:shot});
-    } catch(e) {
-      setError((e as Error).message);setInstruction(value);
-    }finally{setBusy(false);}
+  function applyAsset(id: string | null) {
+    if (s.locked || id === s.asset_id) return;
+    patch({ asset_id: id }, true);
+    select(index);
   }
-  return <div className="studio editor">
-    <header className="edit-bar row between">
-      <a href="#du-an" aria-label="Về dự án" className="icon-btn"><ArrowLeft/></a>
-      <input className="film-name" aria-label="Tên phim" maxLength={90} value={film.title}
-        onChange={e=>update({...film,title:e.target.value})} onBlur={()=>{if(!film.title.trim())update({...film,title:"Phim chưa đặt tên"});}}/>
-      <span className="save-state" role="status">{saving==="saved"?<><CheckCheck/>Đã lưu trên máy</>:saving==="saving"?"Đang lưu…":"Chưa lưu được"}</span>
-      <button className="soft story-btn" aria-label="Sửa cốt truyện" onClick={()=>{setDraft(film.story);setDialog("story");}}><FilePenLine/><span>Cốt truyện</span></button>
-      <button className="primary" onClick={()=>setDialog("export")}><ArrowDownToLine/>Xuất phim</button>
-    </header>
-    {saving==="error"&&<div className="error-note" role="alert">Bộ nhớ trình duyệt không khả dụng. Hãy tải kịch bản trước khi đóng.</div>}
-    <main className="workspace">
-      <div className="cut">
-        <div className="row between">
-          <h2 className="row"><Clapperboard/>Bản dựng thử</h2><span className="meta">{film.style} · {film.ratio} · {film.seconds}s</span>
+  function move(from: number, to: number) {
+    if (to < 0 || to >= shots.length || from === to) return;
+    const next = shots.slice();
+    next.splice(to, 0, ...next.splice(from, 1));
+    replace(next, to);
+  }
+  function insert(copy: boolean) {
+    const next = shots.slice();
+    next.splice(index + 1, 0, copy ? { ...s, id: crypto.randomUUID(), locked: false } : fresh());
+    replace(next, index + 1);
+  }
+  return (
+    <section className="two board">
+      <div>
+        <div className="row spread">
+          <h2>
+            <Clapperboard /> Bản dựng thử
+          </h2>
+          <button
+            className="link"
+            disabled={!undo}
+            onClick={() => {
+              if (undo) {
+                update({ shots: undo });
+                select(Math.min(index, undo.length - 1));
+                snap(null);
+              }
+            }}
+          >
+            <Undo2 />
+            Hoàn tác
+          </button>
         </div>
-        <Preview key={[seek,index,shot.panel,film.seconds,film.ratio].join("-")} film={film} focus={index}/>
-        <div className="row between timeline-head">
-          <h3 className="row"><PanelTop/>Phân cảnh</h3>
-          <button className="text-btn" disabled={!undo||busy} onClick={()=>{
-            if(!undo)return;
-            update({...film,shots:undo,seconds:duration(undo)});setUndo(null);setProposal(null);
-          }}><Undo2/>Hoàn tác</button>
+        <Preview
+          key={seek + "-" + s.id + "-" + s.duration}
+          film={renderFilm(film, assets)}
+          focus={index}
+        />
+        <div className="row spread timeline-header">
+          <h3>{shots.length} phân cảnh</h3>
+          <button className="soft" disabled={shots.length >= 24} onClick={() => insert(false)}>
+            <Plus />
+            Thêm cảnh
+          </button>
         </div>
-        <div className="timeline">
-          {film.shots.map((s,i)=><button key={s.panel} aria-pressed={index===i} aria-label={"Chọn cảnh "+(i+1)} onClick={()=>{setIndex(i);setImageError("");setSeek(n=>n+1);}}>
-            <Still cover={film.cover} panel={s.panel} image={s.image}/>
-            <span className="scene-info">0{i+1} · {s.duration}s{s.clip?" · Clip":""}</span><span className="scene-name">{s.title}</span>
-          </button>)}
+        <div className="shots">
+          {shots.map((shot, i) => (
+            <button
+              key={shot.id}
+              className="shot"
+              aria-label={"Chọn cảnh " + (i + 1)}
+              aria-pressed={index === i}
+              onClick={() => select(i)}
+              draggable
+              onDragStart={() => dragging(i)}
+              onDragEnd={() => dragging(null)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (drag !== null) move(drag, i);
+                dragging(null);
+              }}
+            >
+              <span className="art">
+                <Media item={assets.find((a) => a.id === shot.asset_id)} />
+                <small className="stamp">
+                  {i + 1} · {clock(shot.duration)} {shot.locked && <Lock />}
+                </small>
+              </span>
+              <span className="truncate">{shot.title || "Cảnh " + (i + 1)}</span>
+            </button>
+          ))}
         </div>
-        <div className="row between editing-title">
-          <div className="row"><button disabled={index===0||busy} className="icon-btn" aria-label="Chuyển cảnh sang trái" onClick={()=>move(-1)}><ChevronLeft/></button>
-            <button disabled={index===2||busy} className="icon-btn" aria-label="Chuyển cảnh sang phải" onClick={()=>move(1)}><ChevronRight/></button>
-            <input aria-label="Tên cảnh" maxLength={90} value={shot.title} onFocus={()=>setUndo(film.shots)} onChange={e=>change(index,{title:e.target.value})}/></div>
-          <select value={shot.duration} aria-label="Thời lượng cảnh" onChange={e=>change(index,{duration:Number(e.target.value)},true)}>
-            {Array.from({length:14},(_,i)=>i+2).map(n=><option key={n} value={n}>{n} giây</option>)}
-          </select>
-        </div>
-        <textarea aria-label="Nội dung cảnh" maxLength={600} value={shot.text} onFocus={()=>setUndo(film.shots)} onChange={e=>change(index,{text:e.target.value})}/>
-        <div className="row image-actions">
-          <label className="row"><Camera/><input aria-label="Góc máy" value={shot.camera} maxLength={120} onFocus={()=>setUndo(film.shots)} onChange={e=>change(index,{camera:e.target.value})}/></label>
-          <button className="soft" disabled={importing} onClick={()=>file.current?.click()}><ImagePlus/>Thay ảnh</button>
-          <button className="soft" disabled={importing} onClick={()=>videoFile.current?.click()}><Video/>{shot.clip?"Thay clip":"Nhập clip"}</button>
-          {shot.image&&<button className="icon-btn" aria-label="Dùng lại ảnh mẫu" title="Dùng lại ảnh mẫu" onClick={()=>change(index,{image:undefined,clip:undefined},true)}><RotateCcw/></button>}
-          <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void importMedia(e.target,false)}/>
-          <input hidden ref={videoFile} type="file" accept="video/mp4,video/webm" onChange={e=>void importMedia(e.target,true)}/>
-        </div>
-        <p className="hint">{imageError||(importing?"Đang nhập tệp…":shot.clip?"Clip phát từ đầu, tắt tiếng và cắt theo thời lượng cảnh. Clip ngắn sẽ giữ lại khung hình cuối.":shot.image?"Ảnh bạn chọn được lưu trong trình duyệt.":"Ảnh minh họa có sẵn. Bạn có thể thay ảnh hoặc nhập clip MP4, WebM tối đa 25 MB.")}</p>
       </div>
-      <aside className="assistant">
-        <div className="row between assistant-heading">
-          <h2 className="row"><Sparkles/>Trợ lý kịch bản</h2>
-          <Choices onlyModel value={film} onChange={o=>{update({...film,model:o.model});setError("");}}/>
+      <aside className="panel">
+        <div className="row spread">
+          <h2>Cảnh {index + 1}</h2>
+          <div className="row action">
+            <button
+              title="Sang trái"
+              aria-label="Sang trái"
+              disabled={index === 0}
+              onClick={() => move(index, index - 1)}
+            >
+              <ArrowLeft />
+            </button>
+            <button
+              title="Sang phải"
+              aria-label="Sang phải"
+              disabled={index === shots.length - 1}
+              onClick={() => move(index, index + 1)}
+            >
+              <ArrowRight />
+            </button>
+            <button
+              aria-label="Nhân bản cảnh"
+              title="Nhân bản cảnh"
+              disabled={shots.length >= 24}
+              onClick={() => insert(true)}
+            >
+              <Copy />
+            </button>
+            <button
+              aria-label={s.locked ? "Mở khóa" : "Khóa cảnh"}
+              aria-pressed={s.locked}
+              title="Khóa nội dung cảnh"
+              onClick={() => patch({ locked: !s.locked }, true)}
+            >
+              {s.locked ? <Lock /> : <LockOpen />}
+            </button>
+            <button
+              aria-label="Xóa cảnh"
+              title="Xóa cảnh"
+              disabled={s.locked || shots.length === 1}
+              onClick={() => {
+                if (confirm("Xóa cảnh đang chọn?"))
+                  replace(
+                    shots.filter((v) => v !== s),
+                    Math.max(0, index - 1),
+                  );
+              }}
+            >
+              <Trash2 />
+            </button>
+          </div>
         </div>
-        <div ref={bottom} className="thread" aria-live="polite">
-          {film.messages.map((m,i)=><div className={"bubble "+m.who} key={i}>{m.text}</div>)}
-          {busy&&<span className="row waiting"><LoaderCircle className="spin"/>Đang viết đề xuất…</span>}
-          {proposal&&<div className="proposal">
-            <strong>Cảnh {proposal.index+1} · {proposal.line.title}</strong>
-            <p>{proposal.line.text}</p><small>{proposal.line.camera}</small>
-            {film.shots[proposal.index]!==proposal.original&&<p className="error-note">Cảnh vừa thay đổi. Hãy yêu cầu lại để giữ phần sửa mới.</p>}
-            <div className="row">
-              <button className="primary" disabled={film.shots[proposal.index]!==proposal.original} onClick={()=>{
-                change(proposal.index,proposal.line,true);setIndex(proposal.index);setProposal(null);setSeek(n=>n+1);
-              }}><Check/>Áp dụng</button>
-              <button className="soft" onClick={()=>setProposal(null)}><X/>Bỏ qua</button>
-            </div>
-          </div>}
-          {error&&<p role="alert" className="error-note">{error}</p>}
-        </div>
-        <div className="chat-box">
-          <small>{local?"Bản mẫu theo quy tắc · Văn bản tự nhập sẽ thay lời cảnh.":models[film.model]+" · Khi gửi, Groq nhận kịch bản và tối đa 4 tin gần đây với mô hình này."}</small>
-          <div className="row quick">{["Cận cảnh","Thêm mưa","Bí ẩn hơn"].map(txt=><button disabled={busy||!!proposal} key={txt} onClick={()=>send(txt)}>{txt}</button>)}</div>
-          <form onSubmit={e=>{e.preventDefault();void send(instruction);}}>
-            <textarea placeholder={"Góp ý cho cảnh "+(index+1)+"…"} aria-label="Nhắn trợ lý" value={instruction} maxLength={600} onChange={e=>setInstruction(e.target.value)}
-              onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(instruction);}}}/>
-            <button className="primary" disabled={busy||!instruction.trim()||!!proposal} aria-label="Gửi"><ArrowUp/></button>
-          </form>
-        </div>
+        <fieldset disabled={s.locked}>
+          <div className="row">
+            <label className="flex1">
+              Tên cảnh
+              <input
+                maxLength={90}
+                value={s.title}
+                onFocus={() => snap(shots)}
+                onChange={(e) => patch({ title: e.target.value })}
+              />
+            </label>
+            <label>
+              Thời lượng
+              <select value={s.duration} onChange={(e) => patch({ duration: +e.target.value }, true)}>
+                {Array.from({ length: 60 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1} giây
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Nội dung cảnh
+            <textarea
+              rows={4}
+              maxLength={600}
+              value={s.text}
+              onFocus={() => snap(shots)}
+              onChange={(e) => patch({ text: e.target.value })}
+            />
+          </label>
+          <label>
+            Góc máy
+            <input
+              placeholder="Cận cảnh, toàn cảnh…"
+              maxLength={120}
+              value={s.camera}
+              onFocus={() => snap(shots)}
+              onChange={(e) => patch({ camera: e.target.value })}
+            />
+          </label>
+          <div className="row spread">
+            <small>Nhân vật trong cảnh</small>
+            <Link className="link" href={base + "/characters"}>
+              Quản lý <ArrowRight />
+            </Link>
+          </div>
+          <div className="row wrapline tabs cast">
+            {film.characters.map((c) => (
+              <button
+                key={c.id}
+                aria-pressed={s.cast.includes(c.id)}
+                onClick={() =>
+                  patch(
+                    {
+                      cast: s.cast.includes(c.id)
+                        ? s.cast.filter((id) => id !== c.id)
+                        : [...s.cast, c.id],
+                    },
+                    true,
+                  )
+                }
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="row wrapline">
+            <button className="soft" disabled={!saved} onClick={() => open(true)}>
+              <ImagePlus />
+              {s.asset_id ? "Thay tư liệu" : "Gắn ảnh hoặc clip"}
+            </button>
+            {s.asset_id && (
+              <button className="link" disabled={!saved} onClick={() => applyAsset(null)}>
+                Gỡ khỏi cảnh
+              </button>
+            )}
+          </div>
+        </fieldset>
+        <SceneVersions key={s.id} scene={s} number={index + 1} choose={applyAsset} />
+        <p className="hint">
+          {s.locked
+            ? "Mở khóa để chỉnh nội dung."
+            : "Clip phát từ đầu và tắt tiếng. Đoạn ngắn hơn thời lượng cảnh sẽ giữ khung hình cuối."}
+        </p>
       </aside>
-    </main>
-    {dialog==="export"&&<ExportModal film={film} close={()=>setDialog(null)}/>}
-    {dialog==="story"&&<Modal title="Cốt truyện" onClose={()=>setDialog(null)}>
-      <textarea className="story-draft" value={draft} aria-label="Cốt truyện gốc" onChange={e=>setDraft(e.target.value)} maxLength={4000}/>
-      <Choices value={film} onChange={o=>{
-        if(o.seconds===film.seconds)update({...film,...o});
-        else update({...film,...o,shots:film.shots.map(s=>({...s,duration:o.seconds/3}))});
-      }}/>
-      <p className="hint">Cài đặt được lưu ngay. Sửa cốt truyện sẽ giữ nguyên từng cảnh. Chọn tạo lại để mở thành một dự án mới.</p>
-      <div className="row end">
-        <button className="soft" disabled={!draft.trim()} onClick={()=>{update({...film,story:draft.trim()});setDialog(null);}}>Lưu cốt truyện</button>
-        <button className="primary" disabled={!draft.trim()||busy} onClick={()=>remix(draft.trim())}>Tạo lại</button>
-      </div>
-    </Modal>}
-  </div>;
+      {picker && (
+        <AssetPicker
+          items={assets}
+          close={() => open(false)}
+          choose={(a, isNew) => {
+            if (isNew) added(a);
+            applyAsset(a.id);
+            open(false);
+          }}
+        />
+      )}
+    </section>
+  );
 }

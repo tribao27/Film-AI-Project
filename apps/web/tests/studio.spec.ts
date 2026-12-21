@@ -1,180 +1,437 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function startSample(page:Page){
-  await page.goto("/");
-  await page.getByRole("button",{name:"Gợi ý cho tôi"}).click();
-  await page.getByRole("button",{name:"Tạo phân cảnh"}).click();
-  await expect(page.getByRole("heading",{name:"Bản dựng thử"})).toBeVisible();
+const api = process.env.ORBIT_TEST_API;
+const saved = async (page: Page) => expect(page.getByText("Đã lưu", { exact: true })).toBeVisible();
+
+function recordClip(page: Page, firstColor = "red") {
+  return page.evaluate(async (color) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 160;
+      canvas.height = 90;
+      const stream = canvas.captureStream(20);
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+      const result = new Promise<number[]>((resolve) => {
+        recorder.ondataavailable = async (e) =>
+          resolve(Array.from(new Uint8Array(await e.data.arrayBuffer())));
+      });
+      recorder.start();
+      const ctx = canvas.getContext("2d")!;
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = i < 6 ? color : "blue";
+        ctx.fillRect(0, 0, 160, 90);
+        await new Promise((r) => setTimeout(r, 55));
+      }
+      recorder.stop();
+      stream.getTracks().forEach((t) => t.stop());
+      return result;
+    }, firstColor);
 }
 
-test("Local edit, review before applying, undo, reorder and reopen",async({page})=>{
-  const sent:string[]=[];
-  page.on("request",req=>{if(req.url().includes("/api/v1/storyboard"))sent.push(req.method());});
-  await startSample(page);
-  await page.getByLabel("Tên phim").fill("Tín hiệu lúc nửa đêm");
-  const text=page.getByLabel("Nội dung cảnh");
-  const original=await text.inputValue();
-  await page.getByRole("button",{name:"Thêm mưa"}).click();
-  await expect(text).toHaveValue(original);
-  await page.getByRole("button",{name:"Áp dụng"}).click();
-  await expect(text).toHaveValue(/Mưa rơi dày/);
-  await page.getByRole("button",{name:"Hoàn tác"}).click();
-  await expect(text).toHaveValue(original);
-  await page.getByLabel("Thời lượng cảnh").selectOption("7");
-  await page.getByRole("button",{name:"Chuyển cảnh sang phải"}).click();
-  await expect(page.getByLabel("Chọn cảnh 2")).toHaveAttribute("aria-pressed","true");
-  await expect(page.getByText("Đã lưu trên máy")).toBeVisible();
-  await page.reload();
-  await page.getByLabel("Chọn cảnh 2").click();
-  await expect(text).toHaveValue(original);
-  await expect(page.getByLabel("Thời lượng cảnh")).toHaveValue("7");
-  await page.getByLabel("Về dự án").click();
-  await page.getByLabel("Nhân bản Tín hiệu lúc nửa đêm").click();
-  await expect(page.getByLabel("Tên phim")).toHaveValue(/bản sao/);
-  await page.getByLabel("Về dự án").click();
-  await page.getByLabel(/Xóa Tín hiệu lúc nửa đêm .*bản sao/).click();
-  await page.getByRole("button",{name:"Xóa dự án",exact:true}).click();
-  await expect(page.getByText(/1 dự án trên trình duyệt/)).toBeVisible();
-  await page.getByLabel("Mở Tín hiệu lúc nửa đêm").click();
-  await expect(page.getByLabel("Tên phim")).toHaveValue("Tín hiệu lúc nửa đêm");
-  expect(sent).toEqual([]);
-});
-
-test("Mobile discovery, use a template, choose portrait and replace an image",async({page})=>{
-  await page.setViewportSize({width:375,height:812});
+test("Orbit is usable on mobile even before connecting", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await page.getByRole("link",{name:"Khám phá"}).click();
-  await page.getByLabel("Yêu thích Đốm sáng trong rừng").click();
-  await page.getByRole("button",{name:"Yêu thích (1)"}).click();
-  await expect(page.locator("article")).toHaveCount(1);
-  await page.getByLabel("Xem Đốm sáng trong rừng").click();
-  await page.getByRole("dialog").getByText("Dùng cốt truyện").click();
-  await expect(page.getByLabel("Cốt truyện")).toHaveValue(/cáo nhỏ/);
-  await page.getByLabel(/Khung hình/).click();
-  await page.getByRole("button",{name:"9:16"}).click();
-  await page.getByRole("button",{name:"Tạo phân cảnh"}).click();
-  const screen=page.getByLabel("Phát phim");
-  await expect(screen).toBeVisible();
-  const rect=await screen.boundingBox();
-  expect(rect!.width/rect!.height).toBeCloseTo(9/16,2);
-  await page.locator('input[accept^="image"]').setInputFiles("public/films/cloud.webp");
-  await expect(page.getByLabel("Dùng lại ảnh mẫu")).toBeVisible();
-  await page.getByLabel("Dùng lại ảnh mẫu").click();
-  await page.getByRole("button",{name:"Cận cảnh"}).click();
-  await page.getByRole("button",{name:"Bỏ qua"}).click();
-  await expect(page.getByLabel("Góc máy")).toHaveValue(/Trung cảnh/);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Một ý tưởng");
+  await page.getByRole("button", { name: "Kỳ ảo" }).click();
+  await expect(page.getByRole("button", { name: "Kỳ ảo" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test("Groq mock keeps the story on a limit error and sends only text when editing",async({page})=>{
-  const shots=Array.from({length:3},(_,i)=>({title:"Cảnh "+i,text:"Đèn bật sáng.",camera:"Góc cao"}));
-  const bodies:Record<string,unknown>[]=[];
-  await page.route("**/api/v1/storyboard/models",r=>r.fulfill({json:{groq:true}}));
-  await page.route("**/api/v1/storyboard",r=>{
-    bodies.push(r.request().postDataJSON());
-    if (bodies.length===1)return r.fulfill({status:429,json:{detail:"Tạm hết hạn mức."}});
-    return r.fulfill({json:{title:"Đèn đêm",shots,reply:"Chú ý ánh sáng."}});
-  });
-  await page.goto("/");
-  await page.locator('input[type=file]').setInputFiles({name:"story.md",mimeType:"text/markdown",buffer:Buffer.from("Đêm trên phố.")});
-  await page.getByLabel(/Mô hình kịch bản/).click();
-  await page.getByRole("button",{name:/GPT-OSS 20B/}).click();
-  await page.getByText("Tạo phân cảnh").click();
-  await expect(page.getByText("Tạm hết hạn mức.")).toBeVisible();
-  await expect(page.getByLabel("Cốt truyện")).toHaveValue("Đêm trên phố.");
-  await page.getByText("Tạo phân cảnh").click();
-  await page.getByLabel("Chọn cảnh 3").click();
-  await page.locator('input[accept^="image"]').setInputFiles("public/films/summer.webp");
-  await expect(page.getByLabel("Dùng lại ảnh mẫu")).toBeVisible();
-  await page.getByLabel("Nhắn trợ lý").fill("Để trời sáng sớm.");
-  await page.getByRole("button",{name:"Gửi",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Áp dụng"})).toBeVisible();
-  expect(bodies[2]).toMatchObject({model:"openai/gpt-oss-20b",focus:2,current:shots,
-    history:[{who:"ai",text:"Chú ý ánh sáng."}]});
-  expect(JSON.stringify(bodies)).not.toContain("data:image");
-});
-
-test("Export a playable silent WebM and a UTF-8 script",async({page})=>{
-  test.setTimeout(50000);
-  await startSample(page);
-  for(let i=1;i<=3;i++){
-    await page.getByLabel("Chọn cảnh "+i).click();
-    await page.getByLabel("Thời lượng cảnh").selectOption("2");
-  }
-  await page.getByText("Xuất phim").click();
-  const txt=page.waitForEvent("download");
-  await page.getByText("Tải kịch bản TXT").click();
-  const bytes:Buffer[]=[];
-  for await(const chunk of await (await txt).createReadStream())bytes.push(chunk);
-  expect(Buffer.concat(bytes).toString()).toContain("CẢNH 3 · Bình minh · 2 giây");
-  const webm=page.waitForEvent("download",{timeout:24000});
-  await page.getByText("Xuất video WebM").click();
-  const file=await webm;
-  expect(file.suggestedFilename()).toMatch(/\.webm$/);
-  const chunks:Buffer[]=[];
-  for await(const chunk of await file.createReadStream())chunks.push(chunk);
-  const dimensions=await page.evaluate(async b64=>{
-    const player=document.createElement("video");
-    player.muted=true;
-    player.src="data:video/webm;base64,"+b64;
-    await player.play();
-    player.pause();
-    return [player.videoWidth,player.videoHeight];
-  },Buffer.concat(chunks).toString("base64"));
-  expect(dimensions).toEqual([1280,720]);
-});
-
-test("Keep imported video after reload, preview and render its frames",async({page})=>{
-  test.setTimeout(45000);
-  await startSample(page);
-  for(let i=3;i>=1;i--){
-    await page.getByLabel("Chọn cảnh "+i).click();
-    await page.getByLabel("Thời lượng cảnh").selectOption("2");
-  }
-  const sample=await page.evaluate(async()=>{
-    const canvas=document.createElement("canvas");
-    canvas.width=160;canvas.height=90;
-    const stream=canvas.captureStream(20);
-    const recorder=new MediaRecorder(stream,{mimeType:"video/webm"});
-    const result=new Promise<number[]>(resolve=>{
-      recorder.ondataavailable=async e=>resolve(Array.from(new Uint8Array(await e.data.arrayBuffer())));
+test.describe("Local PostgreSQL", () => {
+  test.skip(!api, "Run apps/backend/check_studio.py for an isolated PostgreSQL schema");
+  test.beforeEach(async ({ page }) => {
+    page.setDefaultTimeout(9000);
+    page.setDefaultNavigationTimeout(15000);
+    await page.context().route("**/api/v1/**", async (route) => {
+      const url = new URL(route.request().url());
+      const actual = await route.fetch({ url: api + url.pathname + url.search });
+      if (actual.status() >= 400) console.log(url.pathname, actual.status());
+      await route.fulfill({ response: actual });
     });
-    recorder.start();
-    const ctx=canvas.getContext("2d")!;
-    for(let i=0;i<18;i++){
-      ctx.fillStyle=i<6?"red":"blue";
-      ctx.fillRect(0,0,160,90);
-      await new Promise(r=>setTimeout(r,55));
-    }
-    recorder.stop();
-    stream.getTracks().forEach(t=>t.stop());
-    return result;
+    page.on("pageerror", (e) => console.error(e.message));
   });
-  await page.locator('input[accept^="video"]').setInputFiles({name:"test.webm",mimeType:"video/webm",buffer:Buffer.from(sample)});
-  await expect(page.getByText("Thay clip")).toBeVisible();
-  await expect(page.getByText("Đã lưu trên máy")).toBeVisible();
-  await page.reload();
-  await page.getByLabel("Phát phim").click();
-  await expect.poll(()=>page.locator("video").evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(.2);
-  await page.getByRole("button",{name:"Chọn cảnh 1"}).click();
-  await page.getByText("Xuất phim").click();
-  const webm=page.waitForEvent("download",{timeout:24000});
-  await page.getByText("Xuất video WebM").click();
-  const chunks:Buffer[]=[];
-  for await(const chunk of await (await webm).createReadStream())chunks.push(chunk);
-  const colors=await page.evaluate(async b64=>{
-    const video=document.createElement("video");
-    video.muted=true;
-    video.src="data:video/webm;base64,"+b64;
-    const ctx=document.createElement("canvas").getContext("2d")!;
-    const rgb=()=>{ctx.drawImage(video,0,0,300,150);return Array.from(ctx.getImageData(50,20,1,1).data);};
-    await video.play();
-    const first=rgb();
-    await new Promise(resolve=>setTimeout(resolve,950));
-    const second=rgb();
-    video.pause();
-    return [first,second];
-  },Buffer.concat(chunks).toString("base64"));
-  expect(colors[0][0]).toBeGreaterThan(200);
-  expect(colors[1][2]).toBeGreaterThan(200);
+  test("Create, revise, assign character, upload, reopen, export and restore", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(85000);
+    await page.goto("/");
+    await page
+      .getByLabel("Cốt truyện", { exact: true })
+      .fill("An đi qua con phố vắng. Bình minh vừa lên.");
+    await page.getByRole("button", { name: "Tạo phân cảnh" }).click();
+    await page.waitForURL(/projects\/.+\/script/);
+    const base = new URL(page.url()).pathname.replace(/\/script$/, "");
+    const projectUrl = api + "/api/v1" + base;
+    const original = await (await request.get(projectUrl)).json();
+    expect(original.shots).toHaveLength(2);
+    await page
+      .getByRole("textbox", { name: "Cốt truyện", exact: true })
+      .fill("An đi qua con phố vắng. Trời đổ mưa.");
+    await saved(page);
+    await page.getByText("Lịch sử", { exact: true }).click();
+    await expect(page.getByRole("dialog").getByText(/Bình minh vừa lên/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Tên phim").fill("Đêm trên phố");
+    await saved(page);
+    const stale = await request.put(projectUrl, {
+      data: {
+        ...original,
+        updated_at: undefined,
+        created_at: undefined,
+        deleted_at: undefined,
+      },
+    });
+    expect(stale.status()).toBe(409);
+    await page.getByRole("link", { name: "Nhân vật", exact: true }).click();
+    await page.getByText("Thêm nhân vật").click();
+    await page.getByLabel("Tên nhân vật").fill("An");
+    await page.getByLabel("Vai trò").fill("Người đưa thư");
+    await page.getByText("Lưu nhân vật").click();
+    await saved(page);
+    await page.getByRole("link", { name: "Phân cảnh", exact: true }).click();
+    await page.getByRole("button", { name: "An", exact: true }).click();
+    await page.getByLabel("Thời lượng").selectOption("1");
+    await page.getByText("Gắn ảnh hoặc clip").click();
+    await page.locator("input[type=file]").setInputFiles("public/films/planet.webp");
+    await expect(page.getByText("Thay tư liệu")).toBeVisible();
+    await saved(page);
+    await page.getByLabel("Chọn cảnh 2").click();
+    await page.getByLabel("Thời lượng").selectOption("1");
+    await page.getByText("Gắn ảnh hoặc clip").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /planet.webp/ })
+      .click();
+    await page.getByLabel("Sang trái").click();
+    await saved(page);
+    await page.reload();
+    await expect(page.getByLabel("Nội dung cảnh")).toHaveValue("Bình minh vừa lên.");
+    await page.getByLabel("Chọn cảnh 2").click();
+    await expect(page.getByRole("button", { name: "An", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const fromDb = await (await request.get(projectUrl)).json();
+    expect(fromDb.shots[1].cast).toEqual([fromDb.characters[0].id]);
+    expect(fromDb.title).toBe("Đêm trên phố");
+    const deletion = await request.delete(api + "/api/v1/assets/" + fromDb.shots[1].asset_id);
+    expect(deletion.status()).toBe(409);
+    await page.getByRole("button", { name: "Khóa cảnh" }).click();
+    await expect(page.getByLabel("Nội dung cảnh")).toBeDisabled();
+    await page.getByLabel("Mở khóa").click();
+    await page.getByText("Thêm cảnh").click();
+    await expect(page.getByLabel("Chọn cảnh 3")).toBeVisible();
+    await page.getByRole("button", { name: "Hoàn tác" }).click();
+    await saved(page);
+    await page.getByText("Xuất phim").click();
+    for (const [button, ext] of [
+      ["Tải kịch bản TXT", "txt"],
+      ["Xuất video WebM", "webm"],
+    ]) {
+      const out = page.waitForEvent("download", { timeout: 12000 });
+      await page.getByText(button).click();
+      const file = await out;
+      expect(file.suggestedFilename()).toContain("." + ext);
+      const chunks: Buffer[] = [];
+      for await (const c of await file.createReadStream()) chunks.push(c);
+      if (ext === "txt") expect(Buffer.concat(chunks).toString()).toContain("CẢNH 2");
+      else expect(Buffer.concat(chunks).length).toBeGreaterThan(1000);
+    }
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Tổng quan" }).click();
+    await expect(page.getByText("2/2 cảnh có tư liệu")).toBeVisible();
+    for (const path of [
+      base,
+      base + "/script",
+      base + "/characters",
+      base + "/storyboard",
+      "/library",
+      "/projects",
+      "/settings/ai",
+    ]) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      await page.waitForTimeout(450);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(
+        390,
+      );
+      await page.screenshot({ path: "test-results/" + path.split("/").pop() + ".png", fullPage: true });
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/library");
+    await expect(page.getByText(/2 lượt gắn/)).toBeVisible();
+    await page.goto("/projects");
+    await page.getByLabel("Yêu thích", { exact: true }).click();
+    await expect(page.getByLabel("Yêu thích", { exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByLabel("Chuyển vào thùng rác").click();
+    await page.getByText("Thùng rác", { exact: true }).click();
+    await page.getByText("Khôi phục").click();
+    await page.getByText("Tất cả", { exact: true }).click();
+    await page.getByLabel("Nhân bản").click();
+    await expect(page.getByLabel("Tên phim")).toHaveValue(/bản sao/);
+  });
+  test("Keep imported video after reload, preview and render its frames", async ({ page }) => {
+    test.setTimeout(45000);
+    await page.goto("/");
+    await page.getByLabel("Cốt truyện").fill("Thử clip chuyển màu.");
+    await page.getByText("Tạo phân cảnh").click();
+    await page.getByRole("link", { name: "Phân cảnh", exact: true }).click();
+    await page.getByLabel("Thời lượng").selectOption("2");
+    await page.getByText("Gắn ảnh hoặc clip").click();
+    const sample = await recordClip(page);
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "test.webm", mimeType: "video/webm", buffer: Buffer.from(sample) });
+    await expect(page.getByText("Thay tư liệu")).toBeVisible();
+    await expect(page.getByText("Đã lưu")).toBeVisible();
+    await page.reload();
+    await page.getByLabel("Phát phim").click();
+    await expect
+      .poll(() => page.locator("video.clip").evaluate((v: HTMLVideoElement) => v.currentTime))
+      .toBeGreaterThan(0.2);
+    await page.getByRole("button", { name: "Chọn cảnh 1" }).click();
+    await page.getByText("Xuất phim").click();
+    const webm = page.waitForEvent("download", { timeout: 24000 });
+    await page.getByText("Xuất video WebM").click();
+    const chunks: Buffer[] = [];
+    for await (const chunk of await (await webm).createReadStream()) chunks.push(chunk);
+    const colors = await page.evaluate(async (b64) => {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.src = "data:video/webm;base64," + b64;
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const rgb = () => {
+        ctx.drawImage(video, 0, 0, 300, 150);
+        return Array.from(ctx.getImageData(50, 20, 1, 1).data);
+      };
+      await video.play();
+      const first = rgb();
+      await new Promise((resolve) => setTimeout(resolve, 950));
+      const second = rgb();
+      video.pause();
+      return [first, second];
+    }, Buffer.concat(chunks).toString("base64"));
+    expect(colors[0][0]).toBeGreaterThan(200);
+    expect(colors[1][2]).toBeGreaterThan(200);
+  });
+
+  test("Compare, switch and protect media after moving, copying and removing a scene", async ({
+    page, request, context
+  }) => {
+    test.setTimeout(85000);
+    await page.goto("/");
+    await page.getByLabel("Cốt truyện", {exact:true}).fill("Buổi sáng. Chuyến đi. Về nhà.");
+    await page.getByText("Tạo phân cảnh").click();
+    await page.getByRole("link", { name: "Phân cảnh", exact: true }).click();
+    await page.waitForURL(/\/storyboard$/);
+    const board = page.url();
+    const url = api + "/api/v1" + new URL(board).pathname.replace(/\/storyboard$/, "");
+    const read = async () => (await request.get(url)).json();
+    const original = await read();
+    const history = "/scenes/" + original.shots[1].id + "/versions";
+    const dialog = page.getByRole("dialog");
+    const openHistory = page.getByRole("button", { name: /Phiên bản tư liệu/ });
+    const attach = async (file: string) => {
+      await page.getByRole("button", { name: /Gắn ảnh hoặc clip|Thay tư liệu/ }).click();
+      await dialog.locator("input[type=file]").setInputFiles("public/films/" + file);
+      await expect(dialog).not.toBeVisible();
+      await saved(page);
+    };
+    await page.getByLabel("Chọn cảnh 2").click();
+    await openHistory.click();
+    await expect(dialog).toContainText("chưa có phiên bản");
+    await page.keyboard.press("Escape");
+    await attach("summer.webp");
+    const old = (await read()).shots[1].asset_id;
+    const stale = await context.newPage();
+    await stale.goto(board);
+    await saved(stale);
+    await attach("cloud.webp");
+    const latest = (await read()).shots[1].asset_id;
+    expect(latest).not.toEqual(old);
+    await page.getByLabel("Sang trái").click();
+    await page.getByLabel("Tên phim").fill("Hành trình qua mây");
+    await saved(page);
+    await page.reload();
+    await expect(openHistory).toContainText("cloud.webp");
+    await stale.getByLabel("Tên phim").fill("Sửa ở tab đã cũ");
+    await expect(stale.getByRole("alert")).toContainText("tab khác");
+    await stale.close();
+    expect((await read()).title).toEqual("Hành trình qua mây");
+    expect((await request.get(url + history + "?revision=1")).status()).toBe(409);
+    expect((await request.get(url + "/scenes/" + original.id + "/versions")).status()).toBe(404);
+    const asset = api + "/api/v1/assets/" + old;
+    expect((await request.delete(asset)).status()).toBe(409);
+    expect((await request.get(asset + "/content")).status()).toBe(200);
+    await page.goto("/library");
+    await page.getByLabel("Tìm tư liệu").fill("summer.webp");
+    await page.getByRole("button", {name:/summer.webp/}).first().click();
+    await expect(dialog).toContainText("lịch sử phiên bản");
+    await expect(dialog.getByRole("button", {name:"Xóa tệp"})).toBeDisabled();
+    await page.keyboard.press("Escape");
+
+    await page.goto("/projects");
+    await page.getByLabel("Tìm phim").fill("Hành trình qua mây");
+    await page.getByLabel("Nhân bản", {exact:true}).click();
+    await expect(page.getByLabel("Tên phim")).toHaveValue(/bản sao/);
+    const copyUrl = api + "/api/v1" + new URL(page.url()).pathname;
+    expect(await (await request.get(copyUrl + history)).json()).toHaveLength(2);
+
+    await page.goto(board);
+    await page.getByRole("button", {name:"Khóa cảnh"}).click();
+    await openHistory.click();
+    await expect(dialog.getByText("Dùng bản này")).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Mở khóa").click();
+    await openHistory.click();
+    await expect(dialog.getByLabel("Phiên bản A", {exact:true})).toHaveValue("2");
+    await expect(dialog.getByLabel("Phiên bản B", {exact:true})).toHaveValue("1");
+    await dialog.getByLabel("Phiên bản B", {exact:true}).selectOption("2");
+    await expect(dialog.getByLabel("Phiên bản A", {exact:true})).toHaveValue("1");
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({path: "test-results/versions.png"});
+    await page.setViewportSize({width:375,height:812});
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({path: "test-results/versions-mobile.png"});
+    await dialog.getByText("Dùng bản này").click();
+    await saved(page);
+    await page.reload();
+    await expect(openHistory).toContainText("summer.webp");
+    expect((await read()).shots).toEqual([original.shots[1],original.shots[0],original.shots[2]].map(
+      (shot,i) => i===0 ? {...shot,asset_id:old} : shot
+    ));
+    expect((await (await request.get(copyUrl)).json()).shots[0].asset_id).toBe(latest);
+    await page.getByText("Gỡ khỏi cảnh").click();
+    await saved(page);
+    await openHistory.click();
+    await dialog.getByRole("region",{name:"Bản A"}).getByText("Dùng bản này").click();
+    await saved(page);
+    expect((await read()).shots[0].asset_id).toBe(latest);
+    await attach("ember.webp");
+    const extra = (await read()).shots[0].asset_id;
+    expect(await (await request.get(url + history)).json()).toHaveLength(3);
+    expect(await (await request.get(copyUrl + history)).json()).toHaveLength(2);
+    page.once("dialog", (d) => d.accept());
+    await page.getByLabel("Xóa cảnh").click();
+    await saved(page);
+    expect((await request.delete(api + "/api/v1/assets/" + extra)).status()).toBe(409);
+    await page.getByText("Hoàn tác").click();
+    await saved(page);
+    await openHistory.click();
+    await expect(dialog).toContainText("3 phiên bản");
+    await dialog.getByLabel("Phiên bản B", {exact:true}).selectOption("1");
+    await expect(dialog.getByRole("region", {name:"Bản B"})).toContainText("summer.webp");
+  });
+
+  test("Play both clips and restore the older clip without creating a duplicate", async ({page,request}) => {
+    test.setTimeout(55000);
+    await page.goto("/");
+    await page.getByLabel("Cốt truyện", { exact:true }).fill("Cảnh mở. Cảnh chuyển. Cảnh kết.");
+    await page.getByText("Tạo phân cảnh").click();
+    await page.getByRole("link", {name:"Phân cảnh",exact:true}).click();
+    await page.getByLabel("Chọn cảnh 2").click();
+    const dialog = page.getByRole("dialog");
+    const url = api + "/api/v1" + new URL(page.url()).pathname.replace(/\/storyboard$/,"");
+    const read = async () => (await request.get(url)).json();
+    for (const name of ["B","D"]) {
+      const frames = await recordClip(page, name==="B" ? "red" : "green");
+      await page.getByRole("button",{name:/Gắn ảnh hoặc clip|Thay tư liệu/}).click();
+      await dialog.locator("input[type=file]").setInputFiles({
+        name: name+".webm",mimeType:"video/webm",buffer:Buffer.from(frames),
+      });
+      await expect(dialog).not.toBeVisible();
+      await saved(page);
+    }
+    const initial = await read();
+    await page.getByLabel("Sang trái").click();
+    await page.getByLabel("Tên phim").fill("Hai phiên bản video");
+    await saved(page);
+    await page.reload();
+    await page.getByRole("button",{name:/Phiên bản tư liệu/}).click();
+    await expect(dialog.locator("video")).toHaveCount(2);
+    await dialog.getByText("Phát cả hai từ đầu").click();
+    await expect.poll(() => dialog.locator("video").evaluateAll(
+      (videos) => videos.every((v) => v instanceof HTMLVideoElement && v.currentTime > 0)
+    )).toBe(true);
+    await dialog.getByText("Dùng bản này").click();
+    await saved(page);
+    const restored = await read();
+    expect(restored.shots[0].asset_id).not.toEqual(initial.shots[1].asset_id);
+    expect(restored.shots.slice(1)).toEqual([initial.shots[0],initial.shots[2]]);
+    await page.reload();
+    await expect(page.getByRole("button",{name:/Phiên bản tư liệu/})).toContainText("B.webm");
+    await page.getByRole("button",{name:/Phiên bản tư liệu/}).click();
+    await expect(dialog).toContainText("2 phiên bản");
+  });
+  test("Import a previous browser draft with image, preserve original and prevent duplicate", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/projects");
+    const id = await page.evaluate(async () => {
+      const id = crypto.randomUUID();
+      const canvas = document.createElement("canvas");
+      canvas.width = 16;
+      canvas.height = 16;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open("phim-ai-studio", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("drafts", { keyPath: "id" });
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("drafts", "readwrite");
+        tx.objectStore("drafts").put({
+          id,
+          title: "Bản gốc",
+          story: "Trời lên nắng.",
+          model: "local",
+          style: "Điện ảnh",
+          ratio: "1:1",
+          messages: [{ who: "user", text: "Hãy giữ cảnh này" }],
+          shots: [
+            {
+              title: "Nắng",
+              text: "Trời lên nắng.",
+              camera: "Góc cao",
+              duration: 3,
+              image: canvas.toDataURL(),
+            },
+          ],
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      return id;
+    });
+    await page.getByText("Nhập bản nháp cũ").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Bản gốc", exact: true }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bản gốc" })).toBeVisible();
+    const film = await (await request.get(api + "/api/v1/projects/" + id)).json();
+    expect(film.shots[0].asset_id).toBeTruthy();
+    expect(film.messages[0].text).toBe("Hãy giữ cảnh này");
+    await page.getByText("Nhập bản nháp cũ").click();
+    await expect(page.getByRole("dialog").getByText(/Bản gốc.*Đã nhập/)).toBeDisabled();
+  });
+  test("Preferences persist, invalid files are rejected, missing key returns 503", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/settings/ai");
+    await page.getByLabel("Tỉ lệ").selectOption("9:16");
+    await page.getByText("Lưu cài đặt").click();
+    await expect(page.getByText(/Đã lưu cài đặt/)).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByLabel("Tỉ lệ")).toHaveValue("9:16");
+    const invalid = await request.post(api + "/api/v1/assets?name=fake.jpg", {
+      data: Buffer.from("no image"),
+    });
+    expect(invalid.status()).toBe(415);
+    const missing = await request.post(api + "/api/v1/storyboard", {
+      data: { model: "openai/gpt-oss-20b", story: "An", seconds: 15, ratio: "16:9", style: "Kỳ ảo" },
+    });
+    expect(missing.status()).toBe(503);
+  });
 });

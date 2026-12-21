@@ -2,7 +2,7 @@
 
 [Về kế hoạch chính](../PLAN.md) · [Chạy local và triển khai](LOCAL-VA-DEPLOY.md)
 
-**Phạm vi hiện tại** · Mốc 0 đã có Next.js gọi `GET /health` qua FastAPI và kiểm tra PostgreSQL. Cấu trúc dưới đây mô tả các chức năng sẽ bổ sung dần. Để chạy bản hiện tại, xem [README](../README.md).
+**Bản phác thảo kỹ thuật ban đầu.** [Schema Quỹ đạo đang dùng](../apps/backend/migrations/versions/0001_studio.py) và [README](../README.md) mô tả bản đã triển khai. Các tên bảng, API và số mốc bên dưới thuộc [kế hoạch ban đầu](KE-HOACH-BAN-DAU.md). Khi triển khai tiếp, theo [PLAN.md](../PLAN.md) để giữ dữ liệu hiện có và thử xuất MP4 bằng tư liệu thật.
 
 ## 1. Một thao tác đi qua hệ thống như thế nào?
 
@@ -28,7 +28,7 @@ FastAPI đọc thông tin tệp từ PostgreSQL. Khi xem video trên máy, FastA
 
 ## 2. Cấu trúc dự kiến của một kho Git
 
-Tạo dần theo từng mốc của [kế hoạch](../PLAN.md). Ngày đầu chỉ cần trang chủ, hàm gọi API, `main.py`, kết nối database và cấu hình môi trường. Các tên dưới đây là đề xuất cho lúc hoàn thành giai đoạn 1.
+Tạo dần theo từng mốc của [kế hoạch ban đầu](KE-HOACH-BAN-DAU.md). Ngày đầu chỉ cần trang chủ, hàm gọi API, `main.py`, kết nối database và cấu hình môi trường. Các tên dưới đây là đề xuất cho lúc hoàn thành giai đoạn 1.
 
 ```text
 phim-AI/

@@ -1,87 +1,117 @@
-# Kế hoạch giai đoạn 1 · Website làm phim AI
+# Quỹ đạo · Kế hoạch hoàn thiện website làm phim AI
 
-**Mục tiêu đầu tiên là tải được một phim ngắn do bạn tự chọn cảnh.** Bạn nhập một ý tưởng bằng tiếng Việt, xem bản chia cảnh, sửa từng cảnh, tạo clip, chọn bản ưng ý rồi ghép thành MP4. Khi mở lại dự án, bạn có thể làm lại riêng cảnh 2 mà vẫn giữ cảnh 1 và 3.
+**Cập nhật ngày 21/12/2026** · Một người phát triển trên Windows · Next.js, FastAPI và PostgreSQL.
 
-**Đã hoàn thành mốc 0 trên Windows.** Xem [cách mở lại dự án](README.md), [khung source, dữ liệu và API](docs/THIET-KE.md) và [cách cài đặt, triển khai](docs/LOCAL-VA-DEPLOY.md). Các màn hình làm phim ở dưới thuộc những mốc tiếp theo.
+**Mục tiêu gần nhất là xuất được một phim MP4 từ tư liệu của bạn, kể cả khi đóng tab.** Sau đó, thay từng công đoạn thủ công bằng AI. Bạn có thể thử một cảnh, quyết định chất lượng có đáng để làm tiếp rồi mới tạo cả phim.
 
-## 1. Bản đầu tiên sẽ làm được gì?
+**Bài thử xuyên suốt** dùng một truyện tiếng Việt, ba cảnh mỗi cảnh 5 giây, khung ngang 16:9 và MP4 720p. Xuất bản thứ nhất, làm lại riêng cảnh 2 và xuất bản thứ hai. Cả hai phim phải tải lại được, cảnh 1 và 3 giữ nguyên. Ba cảnh là ví dụ nghiệm thu. Trình biên tập vẫn hỗ trợ 1–24 cảnh.
 
-Hãy thử với ý tưởng *“Một chiếc thuyền giấy mắc kẹt sau cơn mưa, rồi tìm được đường ra sông.”* Dùng chung mô tả *thuyền giấy màu vàng, phố nhỏ sau mưa, nắng chiều dịu* cho cả ba cảnh. Bạn có thể sửa từng dòng trước khi tốn tiền tạo video.
+## 1. Đang có gì và còn thiếu gì?
 
-| Thời gian | Cảnh | Mô tả hình ảnh và chuyển động để tạo clip |
+| Công đoạn | Đã có trong mã nguồn | Phần còn thiếu |
 | --- | --- | --- |
-| 0–5 giây | Mở đầu | Cận cảnh chiếc thuyền vàng mắc ở một chiếc lá. Máy quay ngang mặt nước. |
-| 5–10 giây | Chuyển biến | Một giọt nước rơi làm chiếc lá xoay đi. Máy quay bám theo thuyền vừa thoát ra. |
-| 10–15 giây | Kết | Máy quay nâng dần, để lộ con sông rộng phản chiếu nắng chiều. Thuyền trôi về phía xa. |
+| Viết | Nhập truyện, TXT/Markdown, viết tay, tạo ba cảnh qua Groq khi có khóa, chat sửa một cảnh | Chat toàn phim, so sánh hai hướng kể, lưu đề xuất chưa duyệt, khôi phục cả phân cảnh |
+| Quản lý phim | Tự lưu, phát hiện xung đột giữa hai tab, nhân bản, thùng rác, lịch sử văn bản | Lịch sử ảnh, clip và bản xuất độc lập với lần lưu dự án |
+| Chuẩn bị cảnh | Hồ sơ nhân vật, gắn ảnh chân dung, thêm, sao chép, khóa và kéo thả cảnh | Tách/gộp cảnh, bối cảnh dùng chung, AI gợi ý nhân vật, hình ảnh nhất quán |
+| Sản xuất | Thư viện ảnh, video và âm thanh tải lên, chọn tư liệu từng cảnh | Tạo ảnh và clip AI, chạy nền, theo dõi chi phí, chọn lại kết quả cũ |
+| Dựng | Xem trước, tải TXT và WebM không tiếng trong trình duyệt | MP4 chạy nền, lịch sử xuất, cắt ghép nhiều lớp, âm thanh và phụ đề |
+| Vận hành | Cài đặt AI, kiểm tra hệ thống, dữ liệu local một người | Tài khoản, tách dữ liệu, triển khai, chia sẻ và thanh toán |
 
-Đề xuất giới hạn bản thử ở **3 cảnh × 5 giây, khung ngang 16:9, MP4 720p, chưa có âm thanh**. Cắt thẳng giữa các cảnh. Giới hạn này giúp bạn kiểm tra chất lượng hình ảnh và mạch kể chuyện trước khi đầu tư vào công cụ dựng phim. Việc lặp lại mô tả chung giúp định hướng phong cách, nhưng AI vẫn có thể vẽ chiếc thuyền khác nhau giữa các cảnh.
+Đối chiếu với [cách chạy hiện tại](README.md), [các bảng đang có](apps/backend/migrations/versions/0001_studio.py) và [luồng thao tác](docs/LUONG-TAO-PHIM.md). Chỉ đánh dấu một tính năng AI hoàn tất sau khi đã nhận và mở được kết quả thật từ dịch vụ.
 
-Ý tưởng tham khảo từ [Dreamina](https://dreamina.capcut.com/tools/text-to-video-ai) là nhập mô tả, tạo một đoạn video và xem các kết quả. Điểm cần tập trung cho dự án này là quản lý **cả phim** và chọn phiên bản từng cảnh.
+## 2. Đường đi ngắn nhất tới phim đầu tiên
 
-## 2. Chỉ cần hai màn hình
-
-1. **Dự án của tôi** tại `/` hiển thị tên phim, lần sửa gần nhất, số cảnh đã có clip và nút **Tạo phim mới**. Mở lại một phim sẽ đi thẳng vào phòng dựng.
-2. **Phòng dựng** tại `/projects/[id]` chứa ý tưởng, phong cách chung, ba thẻ cảnh, vùng xem thử và nút xuất phim. Trên màn hình nhỏ, xếp các phần theo chiều dọc.
-
-```text
-Phim của tôi  /  Thuyền giấy                            Đã lưu
-Ý tưởng      [ Một chiếc thuyền giấy... ]     [ Gợi ý 3 cảnh ]
-Phong cách   [ Thuyền vàng, phố nhỏ sau mưa, nắng chiều dịu ]
-
-Danh sách cảnh                 Cảnh 2 · Chuyển biến
-1  Mở đầu       ✓ Bản 1        [           Xem clip          ]
-2  Chuyển biến  ● Đang tạo     [ Mô tả cảnh và chuyển động... ]
-3  Kết          ○ Chưa tạo     [ Lưu ]  [ Tạo clip 5 giây ]
-                               Các bản đã tạo  [ Bản 1 ] [...]
-
-Đã chọn 1/3 cảnh                    [ Ghép phim ]  [ Tải MP4 ]
-```
-
-- **Gợi ý 3 cảnh** trả về bản nháp. Người dùng xem, sửa rồi bấm **Dùng bản nháp**. Có thể tự viết nếu AI chia cảnh chưa tốt.
-- **Tạo clip** chỉ chạy cho cảnh đang mở. Khi có bản mới, cho xem trước và chọn **Dùng bản này**. Giữ bản đã chọn cho tới khi người dùng đổi.
-- **Ghép phim** chỉ bật khi đủ ba clip đã chọn. Hiển thị lý do nếu còn thiếu, chẳng hạn *“Hãy chọn clip cho cảnh 3”*. Sau khi ghép thành công, bật **Tải MP4**.
-
-## 3. Công nghệ nên chọn
-
-| Phần | Chạy trên máy | Khi cần đưa lên mạng |
+| Mốc | Thứ bạn có thể dùng ngay sau mốc này | Ước tính |
 | --- | --- | --- |
-| Giao diện | Next.js App Router, TypeScript, Tailwind CSS, npm | Vercel, thư mục `apps/web` |
-| API lưu dữ liệu và nhận yêu cầu | Python, FastAPI, Pydantic | Render Web Service |
-| Tiến trình xử lý nền (worker) | Cùng source Python với API, chạy riêng, dùng FFmpeg để tạo clip mẫu và ghép phim | Render Background Worker |
-| Cơ sở dữ liệu | PostgreSQL 17 cài trực tiếp trên Windows, SQLAlchemy để đọc ghi, Alembic để quản lý thay đổi bảng | Render Postgres |
-| Tệp video | Thư mục `D:\PhimAI\storage` dùng chung cho API và worker | Cloudflare R2, bucket riêng tư |
+| 1A · Lưu an toàn | Đổi vị trí cảnh mà vẫn giữ đúng tư liệu và phiên bản | 3–5 buổi |
+| 1B · Tác vụ nền | Đóng tab rồi mở lại để xem kết quả kiểm tra clip | 4–7 buổi |
+| 1C · MP4 đầu tiên | Ghép ba clip thật đã tải lên và tải lại các bản xuất | 3–5 buổi |
+| 1D · Trợ lý kịch bản | Chat toàn phim, duyệt thay đổi và quay về bản trước | 4–7 buổi |
+| 2 · Hình ảnh | Duyệt nhân vật, bối cảnh và ảnh từng cảnh trước khi tạo video | 7–12 buổi |
+| 3 · Video AI | Tạo clip từng cảnh, chọn bản ưng ý và xuất phim AI | 6–10 buổi |
 
-Chỉ dùng **một kho Git**. Next.js gọi FastAPI. FastAPI lưu yêu cầu vào PostgreSQL rồi trả mã công việc cho giao diện. Worker nhận việc, tạo video và lưu tệp. Nhờ vậy bạn có thể đóng tab rồi mở lại xem kết quả. Với một người dùng và một worker, chưa cần thêm Redis, Celery hay WebSocket.
+Ước tính cho một người, mỗi buổi 2–3 giờ, gồm kiểm thử cơ bản. **MP4 từ clip có sẵn cần khoảng 10–17 buổi. Phim dùng AI từ kịch bản đến clip cần tổng cộng 27–46 buổi**, khoảng 6–10 tuần nếu làm 5 buổi/tuần. Đánh giá lại sau 1B và sau lần gọi video thật đầu tiên. Thời gian học thêm, chờ cấp quyền dịch vụ và phần mở rộng ở mục 4 tính riêng.
 
-## 4. Thứ tự thực hiện
+Có thể làm 1C và 1D theo thứ tự ngược lại sau 1B. Nếu chưa chọn được dịch vụ AI, vẫn hoàn thành 1C bằng clip của bạn. Không cần mua lượt tạo phim để thử xuất MP4.
 
-Mỗi buổi ước tính 2–3 giờ. Đây là mốc tham khảo để chia việc, có thể dài hơn nếu bạn vừa học Python hoặc PostgreSQL vừa làm. Xong mỗi hàng hãy chạy thử điều kiện ở cột cuối rồi mới đi tiếp.
+## 3. Các việc cần làm cho bản local
 
-| Mốc | Dự kiến | Việc cần làm theo thứ tự | Điều kiện hoàn thành |
-| --- | --- | --- | --- |
-| 0 · Khởi động | 1–2 buổi | Cài Python và PostgreSQL trên Windows, tạo kho Git và hai thư mục ứng dụng, chạy Next.js và FastAPI | Trang web gọi được API và hiện “Đã kết nối cơ sở dữ liệu” |
-| 1 · Lưu dự án | 2–3 buổi | Tạo bảng dự án và cảnh, làm màn hình danh sách, form tạo phim và phòng dựng | Nhập ý tưởng, lưu, khởi động lại rồi mở đúng phim cũ |
-| 2 · Chia cảnh | 1–2 buổi | Hiện ba ô mở đầu, chuyển biến, kết trên giao diện. Nhập thủ công, lưu và đổi thứ tự | Sửa riêng cảnh 2, đổi thứ tự rồi tải lại trang vẫn đúng |
-| 3 · Tạo clip mẫu | 2–3 buổi | Thêm bảng công việc và tệp, chạy worker. Dùng FFmpeg tạo clip màu có mã cảnh và số phiên bản | Tạo hai bản cho cảnh 2, chọn lại bản đầu. Cảnh 1 và 3 giữ nguyên |
-| 4 · Xuất phim local | 1–2 buổi | Chuẩn hóa clip, ghép đúng thứ tự, xem thử và tải MP4 | Mở tệp bằng trình phát ngoài trình duyệt, thấy đủ ba cảnh, dài khoảng 15 giây |
-| 5 · Nối AI thật | 2–4 buổi | Nối AI chia cảnh trước. Sau đó thử tạo một clip thật, kiểm tra giá và chất lượng rồi mới thử cả phim | Một ý tưởng mới tạo được bản chia cảnh và ba clip AI, có thể chọn lại từng bản rồi xuất phim |
-| 6 · Kiểm thử | 1–2 buổi | Thử lỗi mạng, bấm hai lần, tắt worker, mở lại dự án, kiểm tra giới hạn chi phí | Không mất bản đã chọn, không tự gửi lại yêu cầu có thể bị tính phí hai lần |
+### 1A · Bảo vệ dữ liệu khi biên tập
 
-**Mốc 0–4 mất khoảng 7–12 buổi** để có bản chạy từ đầu đến cuối với clip mẫu. **Cả giai đoạn dự kiến 10–18 buổi**, chưa tính thời gian đưa lên mạng. Chế độ mẫu chỉ kiểm tra quy trình. Chất lượng phim AI được đánh giá ở mốc 5.
+[Hàm lưu dự án](apps/backend/app/studio.py) hiện xóa rồi ghi lại toàn bộ cảnh, nhân vật và tin nhắn trong một giao dịch. Nếu gắn lịch sử mới vào các dòng này bằng khóa ngoại xóa dây chuyền, một lần tự lưu có thể xóa luôn lịch sử.
 
-## 5. Cách kiểm soát chi phí AI
+- [ ] **Buổi đầu** · Sao lưu PostgreSQL và `D:\PhimAI\storage`. Thử khôi phục vào nơi riêng. Dùng schema kiểm thử để ghi nhận hành vi hiện tại khi đổi tên, đổi thứ tự, nhân bản và mở hai tab.
+- [ ] **Buổi tiếp theo** · Cập nhật cảnh và nhân vật theo cặp `(project_id, id)`. Chỉ xóa bản ghi bị bỏ thật sự. Xử lý đổi chỗ hai cảnh trong cùng giao dịch để tránh trùng vị trí. Giữ kiểm tra `revision`.
+- [ ] **Sau đó** · Thêm migration Alembic mới cho `scene_versions`. Ghi nhận tư liệu đang gắn ở dự án cũ. Giữ `scenes.asset_id` làm lựa chọn hiện tại. Bổ sung kiểm tra trước khi xóa tệp trong [thư viện](apps/backend/app/media.py).
+- [ ] Lưu bản cũ khi thay tư liệu. Cho xem hai bản cạnh nhau và bấm **Dùng bản này**. Khi bỏ cảnh, giữ tư liệu còn được lịch sử hoặc bản xuất sử dụng. Khi nhân bản dự án, tách các lựa chọn của hai phim.
 
-- Mặc định dùng chế độ mẫu. Sau khi tải đủ công cụ và thư viện, có thể chạy thử mà không cần khóa API, GPU chuyên dụng hay tài khoản cloud.
-- Khi đã ghép được phim, thử [Gemini với đầu ra có cấu trúc](https://ai.google.dev/gemini-api/docs/structured-output) để nhận ba cảnh và [Runway Text to Video](https://docs.dev.runwayml.com/guides/using-the-api/) để tạo clip. Đây là hai lựa chọn đề xuất, có thể thay riêng từng dịch vụ. Ứng dụng vẫn chạy trên máy nhưng nội dung gửi cho AI thật sẽ đi qua Internet.
-- Ví dụ với `seedance2_5` 720p chỉ nhập văn bản, [bảng giá Runway](https://docs.dev.runwayml.com/guides/pricing/) niêm yết 30 credit mỗi giây, 0,01 USD mỗi credit khi lập kế hoạch ngày 20/12/2026. Một clip 5 giây khoảng **1,50 USD**, ba clip khoảng **4,50 USD**. Làm lại một cảnh thêm khoảng **1,50 USD**. Chưa gồm AI chia cảnh, thuế, lưu trữ và hosting. Kiểm tra lại model, quyền truy cập và giá trước khi bật.
-- Chỉ bật chế độ thật khi đã đặt hạn mức. Hiện giá dự tính trước khi bấm, thử một cảnh, kiểm tra chi phí thực tế. Nút **Ghép phim** chỉ dùng các file đã có, không gọi AI lần nữa.
+**Đạt khi** thay clip B bằng D ở cảnh 2, chuyển cảnh đó lên đầu, sửa tên phim, tải lại và chọn lại B được. Bản sao của phim và hai cảnh còn lại không đổi. Tab cũ vẫn bị từ chối khi ghi đè.
 
-## 6. Tiến độ thực hiện
+### 1B · Một tiến trình Python nhận việc từ PostgreSQL
 
-- [x] Cài môi trường Windows. Tạo `apps/web` và `apps/backend`.
-- [x] Chạy PostgreSQL và FastAPI. Tạo `GET /health` kiểm tra kết nối và quyền tạo bảng.
-- [x] Hiển thị kết quả thật trên Next.js. Mô phỏng mất kết nối và khôi phục trong kiểm thử trình duyệt.
-- [x] Khởi tạo Git để lưu phiên bản đầu.
-- [ ] Mốc 1 · Thêm migration và chức năng **tạo và mở lại một dự án**.
+- [ ] Tạo bảng `generation_jobs` và một worker chạy riêng với FastAPI. Trên máy 8 GB RAM, bắt đầu bằng một việc mỗi lần. Dùng `ffprobe` đọc thời lượng và kích thước clip thật làm việc đầu tiên.
+- [ ] Thêm `POST /api/v1/jobs` trả mã việc, `GET /api/v1/jobs`, `GET /api/v1/jobs/{id}` và thao tác hủy. Cùng một `request_key` trong dự án trả về cùng công việc. Lưu đầu vào tại lúc bấm, mã tác vụ bên ngoài, kết quả và lỗi.
+- [ ] Thêm trang **Tác vụ** `/tasks` và trạng thái tại từng cảnh. Cho lọc theo phim, quay về cảnh gốc, hủy việc đang chờ, thử lại khi an toàn. Chỉ hiện phần trăm khi đo được tiến độ.
+- [ ] Khi worker khởi động lại, tiếp tục tra cứu tác vụ đã có mã. Nếu dịch vụ có thể đã nhận yêu cầu nhưng chưa trả mã, hiện **Cần kiểm tra**. Không tự gửi lại yêu cầu có thể phát sinh phí.
 
-**Các tính năng có thể để sau** gồm đăng nhập nhiều người, thanh toán, thư viện cộng đồng, tạo nhân vật từ ảnh tham chiếu, lồng tiếng, phụ đề và trình dựng kéo thả. Trước khi mở ứng dụng qua Internet, cần bổ sung xác thực và giới hạn truy cập như trong [kế hoạch triển khai](docs/LOCAL-VA-DEPLOY.md).
+**Đạt khi** bấm hai lần chỉ sinh một việc, đóng trình duyệt rồi mở lại vẫn thấy kết quả. Tắt worker giữa chừng và khởi động lại không khiến việc bị kẹt hoặc chạy tính phí lần hai.
+
+### 1C · Xuất MP4 cơ bản trước khi tích hợp AI video
+
+- [ ] Trong **Tổng quan**, thêm **Xuất MP4** và danh sách bản đã xuất. Hiện tên cảnh còn thiếu clip hoặc có tệp lỗi. Giữ tùy chọn TXT và WebM hiện có.
+- [ ] Chốt thứ tự, mã tệp và thời lượng vào thời điểm bấm xuất. Worker dùng FFmpeg chuẩn hóa khung hình, ghép cắt thẳng và xuất MP4 H.264, 720p, 24 hình/giây, chưa có tiếng. Báo trước khi clip ngắn hơn đoạn cần dùng.
+- [ ] Lưu mỗi lần xuất vào `exports`, liên kết công việc và tệp mới trong `assets`. Kiểm tra tệp đầu ra trước khi báo thành công. Dọn tệp tạm khi lỗi hoặc hết chỗ trên ổ D.
+
+**Đạt khi** ba clip 5 giây ghép thành phim khoảng 15 giây, phát được bằng trình xem bên ngoài. Đổi clip giữa lúc ghép vẫn cho đúng bản đã chốt. Xuất lại không gọi AI và không ghi đè bản cũ.
+
+### 1D · Trợ lý kịch bản và lựa chọn mô hình
+
+- [ ] Trong **Kịch bản**, cho chọn phạm vi **Cảnh này** hoặc **Toàn phim**. Tách, gộp cảnh và đề xuất hai kết thúc. Hiển thị phần nào sẽ thay đổi trước khi áp dụng, bỏ qua cảnh đã khóa, kiểm tra lại trên server khi duyệt.
+- [ ] Mở rộng `script_versions` để lưu cả danh sách cảnh ở các lần người dùng chốt bản. Lịch sử văn bản cũ vẫn khôi phục được. Lưu đề xuất đang chờ duyệt sau khi đóng tab. Thêm `conversations` khi tách các cuộc trò chuyện, giữ các tin nhắn hiện có.
+- [ ] Mở rộng `/settings/ai` cho từng nhu cầu viết, ảnh, video và giọng đọc. Phân biệt **Chưa cấu hình**, **Đã có khóa** và **Đã gọi thành công**. Bắt đầu với Groq cho phần viết. Khóa chỉ nằm ở backend.
+- [ ] Thêm `usage_logs` để phân biệt chi phí dự kiến và chi phí đã xác nhận. Mặc định ngân sách trả phí bằng 0. Nếu bật trả phí, giữ phần dự toán trong cùng giao dịch nhận việc và chặn yêu cầu vượt trần. Khi chưa biết giá, không coi là miễn phí.
+
+**Đạt khi** yêu cầu “Đổi đoạn kết thành một cuộc đoàn tụ, giữ nguyên cảnh mở đầu”, xem phần khác biệt, duyệt, mở lại và phục hồi được bản trước. Khi hết hạn mức, vẫn viết và lưu bằng tay được.
+
+### 2 · Duyệt hình trước khi tạo chuyển động
+
+- [ ] **Nhân vật** · AI đọc kịch bản, đề xuất danh sách nhân vật và cảnh xuất hiện. Duyệt trước khi thêm hồ sơ. Cho nhập hoặc tạo ảnh tham chiếu, chọn ảnh chuẩn, cố định trang phục và các đặc điểm cần giữ.
+- [ ] **Bối cảnh** · Thêm `/projects/[id]/environments`, bảng `environments` và liên kết với cảnh. Dùng chung địa điểm, ánh sáng, đạo cụ và phong cách. Chỉ thay hành động, góc máy và chi tiết riêng của từng cảnh.
+- [ ] **Phân cảnh** · Thử một dịch vụ tạo ảnh từ mô tả. Chỉ bật ảnh tham chiếu khi mô hình hỗ trợ. Cho xem nội dung và ảnh sắp gửi, tạo thử cảnh 2, so sánh A/B rồi chốt. Lưu mô hình, mô tả và tư liệu đầu vào của mỗi lần tạo.
+- [ ] Khi kịch bản thay đổi trong lúc AI chạy, đánh dấu kết quả có thể đã cũ. Giữ bản người dùng đang chọn. Sau khi duyệt một ảnh, cho tạo lần lượt các cảnh còn thiếu trong hạn mức.
+
+**Đạt khi** có ba ảnh đã duyệt, người dùng nhận ra cùng nhân vật và bối cảnh qua ba cảnh. Thử lại cảnh 2 chỉ sinh một yêu cầu mới. Nếu nhận diện chưa ổn, có thể thay bằng ảnh tự tải lên.
+
+### 3 · Tạo clip AI và hoàn thành phim
+
+- [ ] **Thử một cảnh trước** · Chọn dịch vụ có API phù hợp với tài khoản. Thử chuyển một ảnh đã duyệt thành clip 3–5 giây. Ghi lại thời gian chờ, chi phí, khả năng tải kết quả và mức độ giữ nhân vật. Nếu chưa đạt, tiếp tục dùng clip tải lên.
+- [ ] **Tạo video** · Thêm `/projects/[id]/generate`. Chọn ảnh đầu, mô tả chuyển động, góc máy, mô hình và thời lượng được hỗ trợ. Hiện số cảnh và dự toán trước khi gửi. Bổ sung tạo trực tiếp từ văn bản nếu dịch vụ hỗ trợ.
+- [ ] **Chọn phiên bản** · Lưu clip về ổ D, kiểm tra tệp, cho so sánh và chọn lại như ở 1A. Kết quả đến muộn không tự thay cảnh đã khóa, đã sửa hoặc đã xóa.
+- [ ] **Hoàn thành phim** · Cho chọn những cảnh cần tạo tiếp, theo dõi từng cảnh trong **Tác vụ**, thử lại riêng cảnh lỗi rồi xuất qua 1C. Khi hủy một việc đã gửi, hiển thị trạng thái thực tế do dịch vụ trả về.
+
+**Đạt khi** dùng một truyện mới để tạo và duyệt ba clip AI thật, tải hai bản MP4 theo bài thử đầu tài liệu. Nếu mới ghép được clip tải lên, chỉ đánh dấu hoàn thành 1C.
+
+## 4. Sau khi đã có phim AI đầu tiên
+
+Làm theo thứ tự dưới đây. Ước tính lại sau khi đo thời gian xuất, dung lượng và chi phí thực của một phim.
+
+| Giai đoạn | Việc thực hiện | Điều kiện hoàn thành |
+| --- | --- | --- |
+| 4A · Dựng | `/projects/[id]/editor` có dòng thời gian nhiều lớp. Cắt đầu/cuối, di chuyển, chuyển cảnh và hoàn tác. Lưu `timeline_tracks`, `timeline_clips`. | Đổi thứ tự và cắt ngắn một cảnh. Mở lại vẫn đúng bản dựng. |
+| 4B · Âm thanh | `/projects/[id]/audio` cho thu hoặc tải lời dẫn, tạo giọng AI, ghép nhạc, chỉnh âm lượng và sửa phụ đề. Thêm `voices`, `subtitles`. | Xuất MP4 có tiếng và phụ đề tiếng Việt đúng thời điểm, không bị lệch sau khi cắt cảnh. |
+| 4C · Xem và xuất | Tách `/projects/[id]/preview` và `/projects/[id]/export` khi cần toàn màn hình, nhiều tỉ lệ, chất lượng và lịch sử bản dựng. Dùng lại bộ xuất 1C. | Cùng một bản dựng cho hình, tiếng và phụ đề khớp giữa xem thử và MP4. |
+| 5A · Tài khoản | Đăng nhập, đăng xuất, hồ sơ `/settings`, vai trò, `users`, chủ sở hữu và hạn mức riêng. Gán dữ liệu local cho tài khoản chủ sau khi sao lưu. | Hai tài khoản thử không thể xem, sửa hoặc tải tệp, tác vụ và phim riêng của nhau kể cả khi biết ID. |
+| 5B · Đưa lên mạng | Thử riêng tư với Next.js trên Vercel, FastAPI và worker trên Render, PostgreSQL và kho tệp riêng trên R2. Đo chi phí, tập khôi phục bản sao lưu trước khi mở rộng. | Máy khác đăng nhập, tạo và tải phim được. Khởi động lại dịch vụ vẫn còn đủ dữ liệu và tệp. |
+| 6A · Khám phá | `/explore` và `/explore/[id]` cho chủ phim chủ động công khai, thu hồi, chia sẻ và báo cáo nội dung. Thêm lưu yêu thích, sao chép mẫu khi được cho phép. | Dự án mới mặc định riêng tư. Thu hồi chia sẻ sẽ chặn truy cập công khai. |
+| 6B · Thu phí nếu cần | Ví lượt dùng, lịch sử nạp/trừ/hoàn với `credits` và `transactions`. Thử giao dịch trong môi trường kiểm thử của đơn vị thanh toán. | Nhận lại cùng thông báo thanh toán vẫn chỉ ghi nhận một lần. Đối soát được từng khoản. |
+
+**Các cải tiến tùy nhu cầu** · Sau mốc 2, thêm bộ ảnh nhân vật chính diện, nghiêng, toàn thân và dùng lại hồ sơ giữa các phim. Khi đã có nhiều lựa chọn, bổ sung kho mô tả mẫu `prompt_templates` và trang quản lý `ai_providers`, `ai_models`. Không cần tạo sẵn các bảng này để tích hợp dịch vụ đầu tiên.
+
+## 5. Kiểm tra trước khi đánh dấu xong từng mốc
+
+- [ ] Thử trên dự án mới và bản sao dự án cũ. Thay đổi schema bằng migration mới, giữ nguyên `0001_studio`. Kiểm tra cả tệp thật và dữ liệu trong PostgreSQL.
+- [ ] Chạy [kiểm thử backend và giao diện](README.md#kiểm-thử-và-cấu-trúc). Tách schema, thư mục tạm và vô hiệu hóa khóa dịch vụ trong thử nghiệm tự động. Chạy thử dịch vụ thật riêng với hạn mức đã chọn.
+- [ ] Trên máy tính và điện thoại, kiểm tra màn hình trống, đang xử lý, mất mạng, lỗi và thành công. Duy trì giao diện Quỹ đạo. Chỉ hiện tác vụ, chi phí và tiến độ dựa trên dữ liệu thật.
+- [ ] Cập nhật README về cách dùng, ghi kết quả nghiệm thu và đánh dấu những việc đã kiểm chứng trong tài liệu này.
+
+**Tài liệu liên quan** · [Cài môi trường và dự kiến triển khai](docs/LOCAL-VA-DEPLOY.md) · [Phác thảo kỹ thuật ban đầu](docs/THIET-KE.md) · [Kế hoạch cũ để đối chiếu](docs/KE-HOACH-BAN-DAU.md).

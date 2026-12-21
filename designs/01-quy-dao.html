@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>01 · Quỹ đạo — Phim AI</title>
+    <link rel="stylesheet" href="assets/base.css" />
+    <style>
+      :root {
+        --bg: #080b10;
+        --accent: #ffae72;
+        --dim: #a4adb8;
+        --soft: #ffffff08;
+        --sheet: #11181e;
+      }
+      body {
+        overflow-x: clip;
+      }
+      .wrap {
+        width: min(87%, 1500px);
+        margin: auto;
+      }
+      .top {
+        min-height: 84px;
+        position: relative;
+        z-index: 2;
+        border-bottom: 1px solid #ffffff18;
+      }
+      .top .bar {
+        min-height: 84px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+      }
+      .top nav {
+        gap: 35px;
+      }
+      .top nav .link {
+        height: 84px;
+        position: relative;
+        font-size: 14px;
+      }
+      .top nav .active:after {
+        content: "";
+        position: absolute;
+        bottom: -1px;
+        height: 2px;
+        left: 0;
+        right: 0;
+        background: var(--accent);
+      }
+      .top .hud {
+        justify-self: end;
+      }
+      .space {
+        position: relative;
+        isolation: isolate;
+        min-height: clamp(552px, 44vw, 715px);
+        display: flex;
+        align-items: center;
+        overflow: clip;
+      }
+      .space:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        background:
+          radial-gradient(ellipse at 80% 37%, #1d3b46aa, transparent 51%),
+          linear-gradient(95deg, #0a0d14, transparent 78%), linear-gradient(#080c13 50%, #111821);
+      }
+      .space:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(0deg, var(--bg), transparent 15%, transparent 91%, #080b1036);
+        z-index: -1;
+      }
+      .orbit {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 78%;
+        left: 35%;
+        cursor: grab;
+        touch-action: pan-y;
+        z-index: -1;
+        background:
+          radial-gradient(ellipse 29% 48% at 56% 48%, #ffc48768, transparent 78%),
+          radial-gradient(ellipse 46% 53% at 53% 50%, #34749288, transparent);
+      }
+      .orbit:active {
+        cursor: grabbing;
+      }
+      .orbit canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .orbit.flat {
+        background: url("preview/planet.webp") center/cover no-repeat;
+      }
+      .copy {
+        width: min(49%, 623px);
+        padding: 46px 0;
+      }
+      .space .wrap {
+        pointer-events: none;
+      }
+      .copy > * {
+        pointer-events: auto;
+      }
+      .tag {
+        color: var(--accent);
+        gap: 13px;
+      }
+      .tag:before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: var(--accent);
+      }
+      .copy h1 {
+        font-size: clamp(52px, 5.28vw, 91px);
+        margin: 22px 0 32px;
+        line-height: 1.12;
+        letter-spacing: -0.065em;
+      }
+      .copy h1 em {
+        font-size: 1.09em;
+        color: #ffd2aa;
+        background: linear-gradient(96deg, #fff6ec, #ff9f56 96%);
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .space .storybox {
+        background: linear-gradient(116deg, #20262ef2, #10141dd9);
+        box-shadow:
+          0 22px 46px #0004,
+          inset 0 1px #ffffff16;
+        border-color: #ffffff38;
+        backdrop-filter: blur(12px);
+      }
+      .space .storybox textarea {
+        height: 87px;
+      }
+      .space .storybox footer {
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      .space .storybox .solid {
+        font-size: 13px;
+        padding-inline: 16px;
+        background: linear-gradient(120deg, #ffcc9e, #ff9656);
+      }
+      .idea-row {
+        margin-top: 16px;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .idea-row button {
+        color: #d2d4da;
+        font-size: 12px;
+      }
+      .idea-row svg {
+        color: var(--accent);
+        width: 16px;
+      }
+      .idea-row .small {
+        font-size: 11px;
+      }
+      .telemetry {
+        position: absolute;
+        right: 6.5%;
+        bottom: 7%;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 11px;
+        color: #c7d1df;
+      }
+      .telemetry svg {
+        width: 17px;
+      }
+      .telemetry .circle {
+        width: 36px;
+        height: 36px;
+      }
+      .telemetry .circle svg {
+        width: 14px;
+        fill: currentColor;
+      }
+      .shelf {
+        padding: 15px 0 65px;
+      }
+      .shelf .spread:first-child {
+        margin-bottom: 22px;
+      }
+      .shelf h2 {
+        letter-spacing: -0.04em;
+      }
+      .shelf .poster {
+        aspect-ratio: 1.72;
+      }
+      @media (max-width: 1250px) {
+        .copy {
+          width: 51%;
+        }
+        .storybox footer {
+          gap: 6px;
+        }
+        .space .storybox .select > svg:first-child {
+          display: none;
+        }
+        .space .storybox .solid {
+          font-size: 12px;
+          padding: 0 10px;
+        }
+        .space .storybox .select {
+          padding: 0 7px;
+        }
+      }
+      @media (max-width: 965px) {
+        .top nav {
+          gap: 15px;
+        }
+        .copy {
+          width: 56%;
+        }
+        .wrap {
+          width: 91%;
+        }
+        .copy h1 {
+          font-size: 5.7vw;
+        }
+        .orbit {
+          height: 86%;
+          top: 7%;
+          left: 39%;
+        }
+        .telemetry {
+          right: 4.5%;
+        }
+        .space .storybox .solid {
+          width: 100%;
+          margin-top: 5px;
+        }
+        .space .select {
+          flex: 1;
+        }
+      }
+      @media (max-width: 730px) {
+        .top,
+        .top .bar {
+          min-height: 67px;
+        }
+        .top .bar {
+          display: flex;
+          justify-content: space-between;
+        }
+        .top nav {
+          display: none;
+        }
+        .orbit {
+          width: 115%;
+          left: -7.5%;
+          top: 0;
+          height: clamp(274px, 70vw, 340px);
+        }
+        .space .wrap {
+          padding-top: clamp(233px, 61vw, 296px);
+        }
+        .space {
+          min-height: 0;
+        }
+        .space:after {
+          background: linear-gradient(0deg, var(--bg), transparent 60%);
+        }
+        .copy {
+          width: 100%;
+          padding: 17px 0 29px;
+        }
+        .copy h1 {
+          font-size: clamp(38px, 9.8vw, 54px);
+          margin: 14px 0 22px;
+        }
+        .telemetry {
+          top: 16px;
+          bottom: auto;
+          font-size: 0;
+          gap: 0;
+        }
+        .telemetry > svg {
+          display: none;
+        }
+        .idea-row .small {
+          display: none;
+        }
+        .shelf .poster {
+          aspect-ratio: 1.22;
+        }
+        .shelf .spread:first-child {
+          margin-bottom: 16px;
+        }
+        .shelf h2 {
+          font-size: 18px;
+        }
+        .shelf .link {
+          gap: 4px;
+          font-size: 11px;
+        }
+        .space .storybox textarea {
+          height: 69px;
+        }
+        .top .circle:first-child {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body
+    data-guide="Kéo hành tinh để đổi góc nghiêng. Bấm nút tạm dừng để ngắm vành đai, hoặc chọn một phim trong mục cảm hứng."
+  >
+    <header class="top">
+      <div class="wrap bar">
+        <a class="brand" href="01-quy-dao.html" data-brand></a>
+        <nav class="row">
+          <a class="link active" href="#story">Tạo phim</a>
+          <button class="link" data-do="projects">Dự án của tôi</button>
+          <button class="link" data-do="library">Khám phá</button>
+        </nav>
+        <div class="hud">
+          <button class="circle" aria-label="Hướng dẫn" data-do="help">
+            <i data-i="CircleHelp"></i>
+          </button>
+          <a class="circle" data-home></a>
+          <button class="avatar" data-do="projects" aria-label="Dự án cá nhân">TB</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="space" id="story">
+        <div class="orbit" id="orbit" role="img" aria-label="Hành tinh 3D với vành đai hổ phách"></div>
+        <div class="wrap">
+          <div class="copy">
+            <div class="eyebrow tag row">Phòng sáng tạo AI</div>
+            <h1>
+              Một ý tưởng.
+              <br />
+              <em>Cả một vũ trụ.</em>
+            </h1>
+            <div data-compose></div>
+            <div class="row idea-row">
+              <button class="link" data-do="idea">
+                <i data-i="Shuffle"></i>
+                Gợi ý cho tôi
+              </button>
+              <span class="small">Bản xem thử · Dữ liệu mẫu</span>
+            </div>
+          </div>
+        </div>
+        <div class="telemetry">
+          <i data-i="Move3D"></i>
+          Kéo để xoay
+          <button class="circle" id="spin" aria-label="Tạm dừng"><i data-i="Pause"></i></button>
+        </div>
+      </section>
+      <section class="wrap shelf">
+        <div class="row spread">
+          <h2>Cảm hứng điện ảnh</h2>
+          <button class="link" data-do="library">
+            Xem tất cả
+            <i data-i="ArrowUpRight"></i>
+          </button>
+        </div>
+        <div class="poster-row" data-stories="0,1,2,3"></div>
+      </section>
+    </main>
+    <script src="assets/icons.js"></script>
+    <script src="assets/base.js"></script>
+    <script src="assets/three.min.js"></script>
+    <script src="assets/orbit.js"></script>
+  </body>
+</html>

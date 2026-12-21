@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     db_name: str = "phim_ai"
     db_password: SecretStr | None = None
     groq_api_key: SecretStr | None = None
+    storage_root: Path = Path("D:/PhimAI/storage")
     cors_origins: str = "http://127.0.0.1:3000,http://localhost:3000"
 
     @property

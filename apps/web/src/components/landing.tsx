@@ -1,194 +1,268 @@
+"use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, ChevronRight, Clapperboard, Compass, FileUp, FolderOpen, HelpCircle,
-  WandSparkles, Shuffle, Play, Sparkles, Heart, Layers3, Plus, Search, Trash2, Settings2, CircleHelp,
-  ArrowRight, Monitor, BookText, LoaderCircle, Copy, Clock3 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { apiBase } from "@/lib/api";
-import { clock, examples, generate, initial, makeProject, type Project, type Settings } from "@/lib/film";
-import { Choices, Mark, Modal, Still } from "./studio-ui";
-import { Preview } from "./preview";
+import {
+  ArrowUpRight,
+  Move3D,
+  Pause,
+  Play,
+  Sparkles,
+  ArrowRight,
+  Paperclip,
+  Check,
+  LoaderCircle,
+} from "lucide-react";
+import { Controls, useData, Loading } from "./studio-ui";
+import {
+  styles,
+  initial,
+  generate,
+  createFilm,
+  fromStory,
+  errorText,
+  type Summary,
+  type Settings,
+} from "@/lib/film";
 
-export type View = "home"|"library"|"explore";
-const nav = [
-  { id:"home", name:"Tạo phim", icon:Clapperboard, path:"#tao-phim" },
-  { id:"library", name:"Dự án của tôi", icon:FolderOpen, path:"#du-an" },
-  { id:"explore", name:"Khám phá", icon:Compass, path:"#kham-pha" },
-];
-
-export function Header({view}:{view:View}) {
-  const [popup,setPopup] = useState<"help"|"profile"|null>(null);
-  return <header className="bar">
-    <div className="bound bar-inner">
-      <a className="logo" href="#tao-phim"><Mark/>Phim AI</a>
-      <nav aria-label="Điều hướng chính">{nav.map(({id,name,icon:Icon,path})=>
-        <a key={id} href={path} aria-current={view===id?"page":undefined}><Icon/>{name}</a>)}
-      </nav>
-      <div className="row account">
-        <button className="row guide" onClick={()=>setPopup("help")} aria-label="Hướng dẫn"><CircleHelp/><span>Hướng dẫn</span></button>
-        <button className="avatar" aria-label="Không gian cá nhân" onClick={()=>setPopup("profile")}>TB</button>
-      </div>
-    </div>
-    {popup==="help"&&<Modal title="Từ cốt truyện đến bản dựng" onClose={()=>setPopup(null)}>
-      <div className="steps">
-        <p><BookOpen/>Nhập cốt truyện hoặc dùng một trong bốn ý tưởng mẫu. Chọn phong cách, tỉ lệ và thời lượng.</p>
-        <p><Sparkles/>“Bản mẫu” chia câu theo quy tắc, không gọi AI. Muốn dùng GPT-OSS, thêm GROQ_API_KEY vào apps/backend/.env và khởi động lại FastAPI.</p>
-        <p><Layers3/>Chỉnh từng cảnh, đổi ảnh và duyệt đề xuất của trợ lý. Các thay đổi tự lưu trong trình duyệt này.</p>
-        <p><Clapperboard/>Nhập clip của bạn hoặc dùng ảnh tĩnh để xuất WebM không tiếng. Bạn cũng có thể tải kịch bản. Bản này chưa sinh chuyển động bằng AI.</p>
-      </div>
-      <Link href="/system" className="soft row"><Monitor/>Kiểm tra kết nối <ArrowUpRight/></Link>
-    </Modal>}
-    {popup==="profile"&&<Modal title="Không gian của tôi" onClose={()=>setPopup(null)}>
-      <p className="hint">Các dự án và ảnh được lưu bằng IndexedDB trong trình duyệt này. Xóa dữ liệu trang hoặc đổi địa chỉ truy cập sẽ khiến bạn không thấy dự án cũ.</p>
-      <div className="profile">
-        <a href="#du-an" onClick={()=>setPopup(null)}><FolderOpen/>Dự án của tôi</a>
-        <Link href="/system"><Settings2/>Trạng thái hệ thống</Link>
-        <a target="_blank" rel="noreferrer" href={apiBase+"/docs"}><BookText/>Tài liệu FastAPI</a>
-        <button onClick={()=>setPopup("help")}><HelpCircle/>Cách tạo phim</button>
-      </div>
-    </Modal>}
-  </header>;
+function Planet() {
+  const host = useRef<HTMLDivElement>(null);
+  const [spin, setSpin] = useState(true),
+    [flat, fallback] = useState(false);
+  const handle = useRef<{ setSpin: (on: boolean) => void; destroy: () => void } | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    import("@/lib/orbit")
+      .then(({ mountOrbit }) => {
+        if (!alive || !host.current) return;
+        const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setSpin(motion);
+        handle.current = mountOrbit(host.current, motion, () => fallback(true));
+      })
+      .catch(() => {
+        if (alive) fallback(true);
+      });
+    return () => {
+      alive = false;
+      handle.current?.destroy();
+      handle.current = undefined;
+    };
+  }, []);
+  return (
+    <>
+      <div
+        className={"orbit" + (flat ? " flat" : "")}
+        ref={host}
+        role="img"
+        aria-label="Hành tinh Quỹ đạo"
+      />
+      {!flat && (
+        <div className="telemetry row">
+          <Move3D />
+          <span>Kéo để xoay</span>
+          <button
+            className="round"
+            aria-label={spin ? "Tạm dừng" : "Tự xoay"}
+            onClick={() => {
+              handle.current?.setSpin(!spin);
+              setSpin(!spin);
+            }}
+          >
+            {spin ? <Pause /> : <Play />}
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
-type ComposerProps = {story:string; setStory:(s:string)=>void; options:Settings;
-  setOptions:(s:Settings)=>void; open:(film:Project)=>void; suggest:()=>void};
-export function Composer({story,setStory,options,setOptions,open,suggest}:ComposerProps){
-  const file=useRef<HTMLInputElement>(null);
-  const area=useRef<HTMLTextAreaElement>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  async function start(){
-    const value=story.trim();
-    if(!value){
-      setError("Hãy viết vài dòng cốt truyện hoặc bấm Gợi ý cho tôi.");
-      area.current?.focus();
+export default function Home() {
+  const prefs = useData<Settings>("/settings"),
+    list = useData<Summary[]>("/projects");
+  const ai = useData<{ groq: boolean }>("/storyboard/models");
+  const [story, write] = useState(""),
+    [custom, config] = useState<Settings | null>(null),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false);
+  const opts = custom ?? prefs.value ?? initial;
+  const router = useRouter(),
+    field = useRef<HTMLTextAreaElement>(null);
+  const recent = list.value?.filter((f) => !f.deleted_at).slice(0, 3);
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash === "#du-an" || hash.startsWith("#phim/")) router.replace("/projects");
+  }, [router]);
+  async function submit() {
+    if (busy) return;
+    const text = story.trim();
+    if (!text) {
+      fail("Nhập cốt truyện để bắt đầu.");
+      field.current?.focus();
       return;
     }
-    if(busy)return;
-    setError("");setBusy(true);
+    if (opts.model !== "manual" && !ai.value?.groq) {
+      fail("Chưa thể dùng AI. Kiểm tra khóa Groq hoặc chọn Viết tay.");
+      return;
+    }
+    wait(true);
+    fail("");
     try {
-      const result= options.model==="local" ? undefined : await generate(value,options);
-      open(makeProject(value,options,result));
-    } catch(e) {setError((e as Error).message);}
-    finally {setBusy(false);}
+      const board = opts.model === "manual" ? undefined : await generate(text, opts);
+      const project = fromStory(text, opts, board);
+      const result = await createFilm(project);
+      router.push("/projects/" + result.id + "/script");
+    } catch (e) {
+      fail(errorText(e));
+      wait(false);
+    }
   }
-  return <section className="creation">
-    <h1>Từ câu chuyện đến <em>thước phim</em></h1>
-    <p className="intro">Viết ý tưởng, cùng AI chia cảnh và dựng nên bộ phim của bạn.</p>
-    <div className="prompt-wrap">
-      <div className="prompt">
-        <div className="row between input-heading">
-          <label htmlFor="story"><BookOpen/>Cốt truyện</label>
-          <button className="import" onClick={()=>file.current?.click()} disabled={busy}><FileUp/>Nhập tệp</button>
-          <input hidden type="file" accept=".txt,.md,text/plain,text/markdown" ref={file} onChange={async e=>{
-            const chosen=e.target.files?.[0];e.target.value="";
-            if(!chosen)return;
-            if(!/\.(txt|md)$/i.test(chosen.name)||chosen.size>64000){setError("Chọn tệp TXT hoặc Markdown tối đa 4.000 ký tự.");return;}
-            try{
-              const text=await chosen.text();
-              if(text.length>4000){setError("Cốt truyện dài hơn 4.000 ký tự. Hãy rút gọn rồi thử lại.");return;}
-              setError("");setStory(text);
-            }catch{setError("Không đọc được tệp này.");}
-          }}/>
+  return (
+    <main>
+      <section className="space">
+        <Planet />
+        <div className="bound">
+          <div className="copy">
+            <div className="eyebrow row">Phòng sáng tạo AI</div>
+            <h1>
+              Một ý tưởng.
+              <br />
+              <em>Cả một vũ trụ.</em>
+            </h1>
+            <form
+              className="composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <textarea
+                ref={field}
+                aria-label="Cốt truyện"
+                maxLength={4000}
+                placeholder="Kể câu chuyện bạn muốn đưa lên màn ảnh…"
+                value={story}
+                disabled={busy}
+                onChange={(e) => {
+                  write(e.target.value);
+                  fail("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.ctrlKey && e.key === "Enter") void submit();
+                }}
+              />
+              <footer className="row spread">
+                <Controls
+                  value={opts}
+                  change={(v) => {
+                    config(v);
+                    fail("");
+                  }}
+                />
+                <button className="primary" disabled={busy || !prefs.value}>
+                  {busy ? <LoaderCircle className="spin" /> : <Sparkles />}
+                  {busy ? "Đang tạo…" : "Tạo phân cảnh"}
+                </button>
+              </footer>
+            </form>
+            <div className="row below">
+              <label className="link">
+                <Paperclip />
+                Nhập tệp
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  hidden
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    try {
+                      if (f.size > 18000) throw Error("Tối đa 4.000 ký tự.");
+                      const s = await f.text();
+                      if (s.length > 4000) throw Error("Tối đa 4.000 ký tự.");
+                      write(s);
+                      fail("");
+                    } catch (ex) {
+                      fail(errorText(ex));
+                    }
+                  }}
+                />
+              </label>
+              <span>
+                {opts.style} · {story.length}/4000
+              </span>
+              <Link href="/settings/ai" className="link">
+                {ai.value?.groq ? "AI đã cấu hình" : "Thiết lập AI"}
+                <ArrowUpRight />
+              </Link>
+            </div>
+            {opts.model !== "manual" && (
+              <p className="hint">Khi tạo, văn bản cốt truyện sẽ được gửi tới Groq để viết ba cảnh.</p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {prefs.error && (
+              <Loading
+                error={prefs.error}
+                retry={() => {
+                  prefs.refresh();
+                  ai.refresh();
+                  list.refresh();
+                }}
+              />
+            )}
+          </div>
         </div>
-        <textarea id="story" ref={area} aria-label="Cốt truyện" value={story} disabled={busy} maxLength={4000}
-          onChange={e=>{setStory(e.target.value);setError("");}}
-          onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();void start();}}}
-          placeholder="Kể câu chuyện của bạn… Một ý tưởng nhỏ cũng có thể trở thành bộ phim tuyệt vời."/>
-        <div className="row prompt-footer">
-          <Choices value={options} onChange={v=>{setOptions(v);setError("");}}/>
-          <button className="primary generate" onClick={start} disabled={busy}>{busy?<LoaderCircle className="spin"/>:<Sparkles/>}{busy?"Đang viết…":"Tạo phân cảnh"}</button>
+      </section>
+      <section className="bound styles">
+        <div className="row spread">
+          <h2>Phong cách điện ảnh</h2>
+          <Link className="link" href="/library">
+            Thư viện
+            <ArrowUpRight />
+          </Link>
         </div>
-      </div>
-    </div>
-    {error&&<p className="error-note" role="alert">{error}</p>}
-    <div className="suggestions row">
-      <button onClick={()=>{setError("");suggest();area.current?.focus();}} disabled={busy}><Shuffle/>Gợi ý cho tôi</button>
-      <span className="counter">{story.length} / 4000</span>
-    </div>
-  </section>;
-}
-
-export function Gallery({full,pickStory}:{full:boolean;pickStory:(i:number)=>void}) {
-  const [fav,setFav]=useState<string[]>([]);
-  const [filter,setFilter]=useState(false);
-  const [sample,setSample]=useState<Project|null>(null);
-  const [storageError,setStorageError]=useState(false);
-  useEffect(()=>{
-    const timer=window.setTimeout(()=>{
-      try{setFav(JSON.parse(localStorage.getItem("phim-favorites") || "[]"));}catch{setStorageError(true);}
-    },0);
-    return ()=>clearTimeout(timer);
-  },[]);
-  function toggle(id:string){
-    const next=fav.includes(id)?fav.filter(k=>k!==id):[...fav,id];
-    setFav(next);
-    try{localStorage.setItem("phim-favorites",JSON.stringify(next));}catch{setStorageError(true);}
-  }
-  return <section className={"gallery bound "+(full?"full":"")}>
-    <div className="row between section-title">
-      <h2>{full?"Khám phá":"Cảm hứng sáng tạo"}</h2>
-      {full?<button className={"soft "+(filter?"picked":"")} onClick={()=>setFilter(!filter)}><Heart/>Yêu thích ({fav.length})</button>
-        :<a className="text-link" href="#kham-pha">Xem tất cả<ChevronRight/></a>}
-    </div>
-    {full&&<p className="hint">Xem bản dựng thử, chọn một cốt truyện rồi kể lại theo cách của bạn.</p>}
-    {storageError&&<p role="alert">Không lưu được mục yêu thích trong trình duyệt này.</p>}
-    {filter&&!fav.length&&<div className="empty"><Heart/>Chưa có phim yêu thích.<button className="soft" onClick={()=>setFilter(false)}>Xem tất cả</button></div>}
-    <div className="poster-grid">{examples.map((example,i)=>{
-      if(filter&&!fav.includes(example.id))return null;
-      return <article className="sample-card" key={example.id}>
-        <div className="poster">
-          <button className="picture" onClick={()=>setSample(makeProject(example.story,{...initial,style:example.style}))} aria-label={"Xem "+example.title}>
-            <Still cover={example.id}/><span className="cover-gradient"/>
-            <span className="play-disc"><Play fill="currentColor"/></span>
-            <span className="time">00:15</span>
-          </button>
-          <button className="favorite" aria-label={"Yêu thích "+example.title} aria-pressed={fav.includes(example.id)} onClick={()=>toggle(example.id)}>
-            <Heart fill={fav.includes(example.id)?"currentColor":"none"}/>
-          </button>
+        <div className="style-grid">
+          {styles.map((s, i) => (
+            <button
+              className="styleCard"
+              key={s}
+              aria-pressed={opts.style === s}
+              onClick={() => {
+                config({ ...opts, style: s });
+                field.current?.focus();
+              }}
+            >
+              <span
+                className="cover"
+                style={{
+                  backgroundImage: "url(/films/" + ["signal", "cloud", "ember", "summer"][i] + ".webp)",
+                }}
+              />
+              <span className="row spread">
+                {s}
+                <span className="round">{opts.style === s ? <Check /> : <ArrowUpRight />}</span>
+              </span>
+            </button>
+          ))}
         </div>
-        <button className="poster-title row between" onClick={()=>pickStory(i)}>
-          <span>{example.title}<small>{example.genre}</small></span><ArrowUpRight/>
-        </button>
-        {full&&<><p>{example.story}</p><button className="use" onClick={()=>pickStory(i)}>Dùng cốt truyện<ArrowRight/></button></>}
-      </article>;
-    })}</div>
-    {sample&&<Modal title={sample.title} onClose={()=>setSample(null)} wide>
-      <Preview film={sample} autoPlay/>
-      <p className="hint">{sample.story}</p>
-      <div className="row between foot-actions"><small>3 cảnh · 15 giây · Ảnh mẫu</small>
-        <button className="primary" onClick={()=>{setSample(null);pickStory(examples.findIndex(e=>e.id===sample.cover));}}><WandSparkles/>Dùng cốt truyện</button>
-      </div>
-    </Modal>}
-  </section>;
-}
-
-export function Library({list,open,remove}:{list:Project[];open:(film:Project)=>void;remove:(id:string)=>void}){
-  const [query,setQuery]=useState("");
-  const [deleting,setDeleting]=useState<Project|null>(null);
-  const filtered = list.filter(p=>p.title.toLowerCase().includes(query.trim().toLowerCase()));
-  return <main className="bound library">
-    <div className="row between section-title"><h1>Dự án của tôi</h1><a className="primary" href="#tao-phim"><Plus/>Tạo phim mới</a></div>
-    <div className="row between library-tools"><span>{list.length} dự án trên trình duyệt này</span>
-      <label><Search/><input value={query} placeholder="Tìm tên phim" aria-label="Tìm tên phim" onChange={e=>setQuery(e.target.value)}/></label>
-    </div>
-    {!filtered.length&&<div className="empty"><FolderOpen/>{query?"Không tìm thấy phim phù hợp.":"Bạn chưa có bản dựng nào."}
-      {query?<button className="soft" onClick={()=>setQuery("")}>Xóa tìm kiếm</button>:<a className="soft" href="#tao-phim">Bắt đầu câu chuyện<ArrowRight/></a>}</div>}
-    <div className="poster-grid">{filtered.map(p=><article className="sample-card" key={p.id}>
-      <button className="poster project-open" aria-label={"Mở "+p.title} onClick={()=>open(p)}>
-        <Still cover={p.cover} panel={p.shots[0].panel} image={p.shots[0].image}/>
-        <span className="cover-gradient"/><span className="time">{clock(p.seconds)}</span>
-      </button>
-      <button className="poster-title row between" onClick={()=>open(p)}>{p.title}<ArrowUpRight/></button>
-      <div className="row library-meta"><Clock3/>{new Date(p.updated).toLocaleDateString("vi-VN")}
-        <button aria-label={"Nhân bản "+p.title} title="Nhân bản" className="icon-btn" onClick={()=>open({...p,id:crypto.randomUUID(),title:(p.title+" (bản sao)").slice(0,90)})}><Copy/></button>
-        <button aria-label={"Xóa "+p.title} className="icon-btn" onClick={()=>setDeleting(p)}><Trash2/></button>
-      </div>
-    </article>)}</div>
-    {deleting&&<Modal title="Xóa dự án?" onClose={()=>setDeleting(null)}>
-      <p className="hint">“{deleting.title}” cùng các ảnh và chỉnh sửa sẽ bị xóa khỏi trình duyệt này.</p>
-      <div className="row end"><button className="soft" onClick={()=>setDeleting(null)}>Hủy</button>
-        <button className="danger" onClick={()=>{remove(deleting.id);setDeleting(null);}}>Xóa dự án</button>
-      </div>
-    </Modal>}
-  </main>;
+        <p className="hint">
+          Viết tay chia cảnh theo câu hoặc dòng, tối đa 24 cảnh. Cốt truyện gốc được lưu đầy đủ. Ảnh minh
+          họa phong cách không tự gắn vào phim.
+        </p>
+        {!!recent?.length && (
+          <section className="resume">
+            <h2>Tiếp tục dự án</h2>
+            {recent.map((f) => (
+              <Link key={f.id} className="row spread" href={"/projects/" + f.id}>
+                <b>{f.title}</b>
+                <span className="row">
+                  {f.count} cảnh <ArrowRight />
+                </span>
+              </Link>
+            ))}
+          </section>
+        )}
+      </section>
+    </main>
+  );
 }

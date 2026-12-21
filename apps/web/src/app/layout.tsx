@@ -5,6 +5,8 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/source-serif-4/500-italic.css";
 import "./globals.css";
+import "./editor.css";
+import { Nav } from "@/components/studio-ui";
 
 export const metadata: Metadata = {
   title: "Phim AI · Studio",
@@ -14,7 +16,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body>
+        <div className="studio">
+          <Nav />
+          {children}
+        </div>
+      </body>
     </html>
   );
 }

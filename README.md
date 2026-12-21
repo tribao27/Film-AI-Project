@@ -1,40 +1,47 @@
-# Phim AI
+# Phim AI · Quỹ đạo
 
-Mốc 0 đã có trang Next.js gọi FastAPI và kiểm tra kết nối tới PostgreSQL. Trang chủ hiển thị tình trạng của ba thành phần. Mốc tiếp theo sẽ bổ sung chức năng tạo và mở lại một dự án phim.
+[Studio](http://127.0.0.1:3000) · [Dự án](http://127.0.0.1:3000/projects) · [Thư viện](http://127.0.0.1:3000/library) · [Cài đặt AI](http://127.0.0.1:3000/settings/ai) · [Trạng thái](http://127.0.0.1:3000/system) · [Swagger](http://127.0.0.1:8000/docs)
 
-## Chạy bằng hai cửa sổ CMD trên Windows
+Bản local dành cho một người. Ba thành phần gồm Next.js, FastAPI và PostgreSQL. Giữ các dịch vụ ở `127.0.0.1`. Chưa có xác thực, phân quyền, giới hạn chi tiêu hoặc tài khoản cho nhiều người.
 
-**Cấu hình một lần.** Trong VS Code, mở `apps/backend/.env` và điền mật khẩu của `phim_ai_app` vào dòng `DB_PASSWORD=`. Nhấn `Ctrl+S`. Mật khẩu nằm trong tệp văn bản trên máy. Git đã bỏ qua `.env`. Giữ [tệp mẫu](apps/backend/.env.example) trống ở dòng mật khẩu. Khi vừa clone dự án, hãy sao chép tệp mẫu thành `.env` nếu chưa có.
+## Khởi động trong PowerShell
 
-### CMD 1 · Frontend
+Trong hai cửa sổ PowerShell, chạy lần lượt hai nhóm lệnh sau. Với CMD, dùng `cd /d` và gọi đường dẫn `python.exe` trực tiếp.
 
-```bat
-cd /d E:\phim-AI\apps\web
-npm run dev
+**Backend** · Mở `apps/backend/.env` một lần, điền `DB_PASSWORD` của `phim_ai_app`. Nếu vừa clone, sao chép `.env.example` thành `.env` trước khi điền. `alembic upgrade head` áp dụng các migration còn thiếu, an toàn khi DB đã ở bản mới nhất.
+
+```powershell
+Set-Location 'E:\phim-AI\apps\backend'
+& 'D:\PhimAI\.venv\Scripts\python.exe' -m alembic upgrade head
+& 'D:\PhimAI\.venv\Scripts\python.exe' -m uvicorn app.main:app --reload
 ```
 
-Chờ dòng `Ready` rồi mở [Phim AI](http://127.0.0.1:3000). Trang sẽ báo đang chờ API nếu backend chưa chạy.
+**Frontend** · Cài `npm ci` sau khi clone hoặc khi cập nhật file khóa dependency. Chạy mỗi lần làm việc bằng lệnh dưới đây.
 
-### CMD 2 · Backend
-
-```bat
-cd /d E:\phim-AI\apps\backend
-D:\PhimAI\.venv\Scripts\activate
-uvicorn app.main:app --reload
+```powershell
+Set-Location 'E:\phim-AI\apps\web'
+npm.cmd run dev
 ```
 
-Chỉ cần kích hoạt môi trường một lần trong mỗi CMD mới. Nếu muốn chạy bằng một lệnh sau khi vào thư mục backend, dùng `D:\PhimAI\.venv\Scripts\uvicorn.exe app.main:app --reload` thay cho hai dòng cuối.
+Mở [Quỹ đạo](http://127.0.0.1:3000). Để bật biên kịch qua Groq, đặt `GROQ_API_KEY` vào `apps/backend/.env`, khởi động lại Uvicorn rồi chọn GPT-OSS trong cài đặt hoặc ngay tại dự án. Không đưa khóa vào biến của Next.js. Viết tay hoạt động khi chưa có khóa. Trang `/system` kiểm tra kết nối và quyền DB. Nếu API dự án báo thiếu bảng, kiểm tra `alembic current` trong thư mục backend.
 
-Mở [Swagger UI tại /docs](http://127.0.0.1:8000/docs) → **GET /health** → **Try it out** → **Execute**. Bạn cũng có thể [mở trực tiếp /health](http://127.0.0.1:8000/health). Khi nhận `{"api":"ok","database":"connected"}`, trang chủ sẽ hiện **Studio sẵn sàng**. Dù chưa nhập mật khẩu PostgreSQL, bạn vẫn mở được tài liệu API.
+## Thử dự án đầu tiên
 
-Giữ hai cửa sổ mở khi làm việc. Nhấn `Ctrl+C` ở từng cửa sổ để dừng. Khi sửa `.env`, khởi động lại Uvicorn để nạp cấu hình mới. Các thay đổi trong file Python hoặc Next.js được nạp lại tự động.
+1. Gõ hai câu hoặc nhập TXT/Markdown, chọn **Viết tay** rồi **Tạo phân cảnh**. Website tách theo câu và dòng, lưu tối đa 24 cảnh và toàn bộ cốt truyện trong giới hạn 4.000 ký tự.
+2. Sửa truyện ở **Kịch bản**, đợi **Đã lưu**, thử mở **Lịch sử** để khôi phục đoạn truyện cũ. Trợ lý dùng GPT-OSS khi được cấu hình. Người dùng có quyền duyệt hoặc bỏ qua từng đề xuất.
+3. Thêm hồ sơ **Nhân vật**, gắn ảnh tùy chọn. Trong **Phân cảnh**, chọn nhân vật, đặt thời lượng, gắn ảnh hoặc clip và kéo thả để sắp xếp.
+4. Xem **Tổng quan**, nhấn **Xuất phim** để tải TXT hoặc WebM không tiếng. Mỗi cảnh cần ảnh hoặc clip để xuất WebM. Giữ tab hiển thị khi xuất. Chưa có dịch vụ tạo video bằng AI hay trộn âm thanh.
+5. Mở **Dự án của tôi** để tìm kiếm, nhân bản, đánh dấu yêu thích hoặc đưa vào thùng rác rồi khôi phục.
 
-| Trạng thái | Cần kiểm tra |
-| --- | --- |
-| Chờ kết nối API | Kiểm tra cửa sổ CMD 2 và mở thử `http://127.0.0.1:8000/docs`. |
-| Chờ dữ liệu | Kiểm tra dịch vụ Windows `postgresql-x64-17` và cổng 5432. |
-| Chưa kết nối | Kiểm tra `DB_PASSWORD` trong `apps/backend/.env`, lưu và chạy lại Uvicorn. |
-| Thiếu quyền | Kiểm tra quyền tạo bảng trong schema `public` cho tài khoản ứng dụng. |
+**Bản cũ** · Trong **Dự án của tôi → Nhập bản nháp cũ**, mở cùng hồ sơ trình duyệt và cùng địa chỉ bạn từng dùng (localhost và 127.0.0.1 tách biệt). Chọn từng dự án muốn nhập. Dữ liệu gốc trong IndexedDB được giữ nguyên. Ảnh do người dùng thêm hoặc clip từng cảnh sẽ được sao chép, hình minh họa của mẫu cũ được bỏ qua. Không gửi bản nháp cũ tới Groq khi nhập.
+
+## Dữ liệu thật trên máy
+
+- `projects` lưu tên, cốt truyện, lựa chọn model, phong cách, tỉ lệ, phiên bản và ngày chuyển vào thùng rác.
+- `characters`, `scenes` và `scene_characters` lưu hồ sơ, nội dung, thời lượng, thứ tự, trạng thái khóa và quan hệ nhiều-nhiều.
+- `messages` lưu các lượt trò chuyện hoàn tất. `script_versions` lưu lịch sử văn bản cốt truyện. Khôi phục văn bản giữ nguyên các cảnh.
+- `assets` lưu metadata tệp ảnh, video và âm thanh. File thực nằm ở `D:\PhimAI\storage` theo UUID, cấu hình bằng `STORAGE_ROOT`. Mỗi tệp tối đa 25 MB. Chỉ xóa tệp khi không còn cảnh hay nhân vật sử dụng, kể cả trong thùng rác. Sao lưu cả thư mục và PostgreSQL.
+- `studio_settings` lưu mặc định khi tạo dự án. `alembic_version` do Alembic quản lý.
 
 ## Xem database bằng pgAdmin 4
 
@@ -49,42 +56,28 @@ Mở **Start → pgAdmin 4**. Nếu đã có kết nối PostgreSQL 17, mở **D
 | Connection | Username | `phim_ai_app` |
 | Connection | Password | Mật khẩu của `phim_ai_app` |
 
-Nhấn **Save**, mở **Databases → phim_ai → Schemas → public → Tables**. Ở mốc 0, dự án chưa tạo bảng nghiệp vụ. Sau khi chạy migration ở mốc 1, nhấp phải **Tables → Refresh**.
+Nhấn **Save**, mở **Databases → phim_ai → Schemas → public → Tables**. Nhấp phải **Tables → Refresh** sau khi chạy migration.
 
 - **Xem cột và kiểu dữ liệu** bằng cách mở tên bảng → **Columns**.
 - **Xem hoặc sửa dữ liệu** bằng cách nhấp phải tên bảng → **View/Edit Data → All Rows**. Bấm đúp vào ô để sửa rồi chọn **Save Data**. Với bảng thiếu khóa chính, [pgAdmin có thể chỉ cho đọc](https://www.pgadmin.org/docs/pgadmin4/latest/editgrid.html).
 - **Xem khóa và quan hệ** bằng cách mở tên bảng → **Constraints**. Để giữ cấu trúc đồng bộ với code, thực hiện thay đổi cấu trúc bảng qua Alembic.
 
-## Cấu trúc
 
-| Vị trí | Vai trò |
-| --- | --- |
-| [apps/web/src/app/page.tsx](apps/web/src/app/page.tsx) | Trang trạng thái, hướng dẫn và nút kiểm tra kết nối |
-| [apps/web/src/lib/api.ts](apps/web/src/lib/api.ts) | Gọi API từ trình duyệt và phân biệt lỗi mạng với lỗi database |
-| [apps/backend/app/main.py](apps/backend/app/main.py) | FastAPI, CORS và `GET /health` |
-| [apps/backend/app/db.py](apps/backend/app/db.py) | SQLAlchemy và kiểm tra quyền PostgreSQL bằng truy vấn chỉ đọc |
-| [apps/backend/app/config.py](apps/backend/app/config.py) | Đọc cấu hình từ biến môi trường và `apps/backend/.env` |
+## Kiểm thử và cấu trúc
 
-## Cài lại và kiểm thử
+- `apps/backend/app/studio.py` xử lý cập nhật đồng thời, giao dịch và lưu từng phiên bản. `media.py` quản lý tệp. `storyboard.py` gọi Groq. [Schema thực tế](apps/backend/migrations/versions/0001_studio.py) và [Swagger](http://127.0.0.1:8000/docs) mô tả những gì đang chạy.
+- `apps/web/src/app` chứa các trang. `components/workspace.tsx` phụ trách lưu tuần tự khi biên tập. `lib/orbit.js` dựng hành tinh khi WebGL khả dụng.
+- Chạy frontend và backend trên cổng 3000 và 8000 trước khi kiểm thử toàn luồng. `check_studio.py` tách riêng dữ liệu vào một schema PostgreSQL có tên ngẫu nhiên và thư mục tạm. Tài khoản cần có quyền tạo schema trên DB local. Quy trình này tắt khóa AI trong API kiểm thử rồi dọn schema thử sau khi chạy.
 
-Nếu cần cài lại, đọc [hướng dẫn Windows](docs/LOCAL-VA-DEPLOY.md). Trên máy khác, thay `D:\PhimAI\.venv` trong lệnh bằng đường dẫn tới môi trường Python của bạn. Chạy `npm ci` trong `apps/web` để cài đúng phiên bản đã khóa.
+```powershell
+Set-Location 'E:\phim-AI\apps\backend'
+& 'D:\PhimAI\.venv\Scripts\python.exe' -m unittest discover -s tests -v
+& 'D:\PhimAI\.venv\Scripts\python.exe' check_studio.py
 
-Kiểm thử backend trong CMD.
-
-```bat
-cd /d E:\phim-AI\apps\backend
-D:\PhimAI\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Set-Location 'E:\phim-AI\apps\web'
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
 ```
 
-Kiểm thử frontend trên Edge. Với `LIVE_DB=1`, cần chạy Uvicorn và kết nối PostgreSQL trước. Bỏ dòng gán biến nếu chỉ kiểm tra các trạng thái giả lập. Các bài thử không thay đổi database.
-
-```bat
-cd /d E:\phim-AI\apps\web
-npm run lint
-npm run typecheck
-npm run build
-set "LIVE_DB=1"
-npm test
-```
-
-Xem [kế hoạch từng mốc](PLAN.md) và [thiết kế dữ liệu dự kiến](docs/THIET-KE.md).
+Xem [kế hoạch phần còn thiếu và việc cần làm ở mốc 1A](PLAN.md), [luồng tạo phim](docs/LUONG-TAO-PHIM.md) và [hướng dẫn môi trường](docs/LOCAL-VA-DEPLOY.md).

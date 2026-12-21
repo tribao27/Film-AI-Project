@@ -134,7 +134,7 @@ Mở hai cửa sổ CMD theo [hướng dẫn chạy và xem dữ liệu trong pg
 | PostgreSQL | Host `127.0.0.1`, port `5432`, DB `phim_ai`, user `phim_ai_app`. FastAPI đọc mật khẩu từ `DB_PASSWORD` trong `apps/backend/.env` hoặc từ biến môi trường. Dùng SQLAlchemy với driver `postgresql+psycopg`. |
 | Git | Loại `.env`, `.env.local`, `.venv/`, `__pycache__/`, `.next/`, `node_modules/` và `/storage/` ở gốc khỏi Git. Chỉ lưu `.env.example` với giá trị minh họa. |
 
-Uvicorn với `--reload` nạp lại khi sửa tệp Python. Khi sửa `.env`, nhấn `Ctrl+C` rồi chạy lại lệnh Uvicorn. Next.js tự cập nhật khi sửa giao diện. Mốc 1 mới bổ sung migration và bảng dự án. Mốc 3 mới cần worker và FFmpeg. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
+Uvicorn với `--reload` nạp lại khi sửa tệp Python. Khi sửa `.env`, nhấn `Ctrl+C` rồi chạy lại lệnh Uvicorn. Next.js tự cập nhật khi sửa giao diện. Chạy Alembic theo [README](../README.md) trước khi mở trang dự án. Worker và FFmpeg nằm trong lộ trình tạo clip. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
 
 Dockerfile cho Render có thể viết khi chuẩn bị triển khai. Máy phát triển không cần Docker để chạy các bước ở trên.
 
