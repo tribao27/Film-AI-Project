@@ -43,7 +43,9 @@ def media_router(engine: Engine | None, root: Path):
                  WHERE v.asset_id=a.id AND NOT EXISTS (
                     SELECT 1 FROM scenes s
                     WHERE s.project_id=v.project_id AND s.id=v.scene_id AND s.asset_id=v.asset_id
-                 )) AS history_uses
+                 )) AS history_uses,
+                (SELECT count(DISTINCT job_id) FROM export_inputs WHERE asset_id=a.id) +
+                (SELECT count(*) FROM exports WHERE asset_id=a.id) AS export_uses
               FROM assets a ORDER BY created_at DESC""")).mappings().all()
 
     def persist(name: str, data: bytearray):
@@ -103,8 +105,11 @@ def media_router(engine: Engine | None, root: Path):
                 SELECT EXISTS (SELECT 1 FROM scenes WHERE asset_id=:id)
                     OR EXISTS (SELECT 1 FROM characters WHERE portrait=:id)
                     OR EXISTS (SELECT 1 FROM scene_versions WHERE asset_id=:id)
+                    OR EXISTS (SELECT 1 FROM export_inputs WHERE asset_id=:id)
+                    OR EXISTS (SELECT 1 FROM exports WHERE asset_id=:id)
+                    OR EXISTS (SELECT 1 FROM generation_jobs WHERE asset_id=:id)
             """), keys):
-                raise HTTPException(409, "Tệp đang được dùng trong cảnh, nhân vật hoặc lịch sử phiên bản.")
+                raise HTTPException(409, "Tệp đang được dùng trong dự án, lịch sử phiên bản, tác vụ hoặc bản xuất.")
             conn.execute(text("DELETE FROM assets WHERE id=:id"), keys)
         (root/str(aid)).unlink(missing_ok=True)
         return {"id":aid}

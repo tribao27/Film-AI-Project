@@ -1,0 +1,296 @@
+.task-board .pick,
+.task-board .pick select {
+  max-width: min(100%, 270px);
+}
+.task-list,
+.scene-check,
+.task-controls,
+.task-meta {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.worker-help,
+.task-row,
+.scene-check {
+  background: linear-gradient(115deg, #18212c 0%, #10151d 77%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.task-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(130px, auto);
+  align-items: start;
+  gap: 18px;
+  padding: 24px;
+}
+.task-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--accent);
+  background: #ffae7212;
+  border: 1px solid #ffae7230;
+}
+.task-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.task-controls {
+  justify-items: end;
+}
+.task-meta {
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.task-meta details small {
+  display: block;
+}
+.task-board summary {
+  cursor: pointer;
+}
+.task-meta summary {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+.worker-help {
+  padding: 16px 20px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+.worker-help summary,
+.worker-help > code {
+  color: var(--accent);
+}
+.worker-status,
+.job-state,
+.probe-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.worker-status,
+.job-state {
+  border-radius: 20px;
+  padding: 6px 10px;
+  color: var(--dim);
+  background: #ffffff0b;
+}
+.worker-status[data-online="true"],
+.succeeded {
+  color: #99e1c5;
+  background: #61e7bd12;
+}
+.queued,
+.needs_review {
+  color: var(--accent);
+  background: #ffad7214;
+}
+.running {
+  color: #90ceff;
+  background: #78c6ff14;
+}
+.failed {
+  color: #ffab99;
+  background: #ff907914;
+}
+.shot-job {
+  display: block;
+  padding: 4px 10px;
+}
+.shot .shot-job {
+  color: var(--ink);
+  font-size: 11px;
+}
+.job-state svg {
+  width: 15px;
+  height: 15px;
+}
+.scene-check {
+  padding: 15px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.scene-check button {
+  width: 100%;
+}
+.probe-info {
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.probe-info strong {
+  font-size: 15px;
+}
+.probe-info span {
+  color: #d0d7e1;
+}
+.probe-info small {
+  flex-basis: 100%;
+  color: var(--accent);
+}
+.task-meta .job-failure,
+.scene-check .job-failure {
+  color: #ffb6a3;
+  font-size: 13px;
+}
+.task-controls .job-action {
+  max-width: 220px;
+}
+.mp4 {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at right top, #a4583021, transparent 60%), #10151d;
+  scroll-margin-top: 92px;
+  overflow-wrap: anywhere;
+}
+.mp4-spec {
+  color: #c1c9d4;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mp4-spec b {
+  color: var(--accent);
+}
+.mp4-spec span {
+  padding-left: 9px;
+  border-left: 1px solid #ffffff32;
+}
+.mp4-issues {
+  max-height: 225px;
+  overflow: auto;
+  background: #080b105e;
+  border-radius: 12px;
+  padding-inline: 14px;
+}
+.mp4-issues a,
+.mp4-submit,
+.mp4-output,
+.mp4-output button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.mp4-submit,
+.mp4-output {
+  flex-wrap: wrap;
+}
+.mp4-submit small,
+.mp4-output button {
+  flex: 1 1 185px;
+}
+.mp4-issues a {
+  padding-block: 10px;
+}
+.mp4-issues a + a,
+.mp4-output + .mp4-output {
+  border-top: 1px solid var(--line);
+}
+.mp4-issues svg,
+.mp4-issues a:hover,
+.mp4-output button:hover {
+  color: var(--accent);
+}
+.mp4-issues small,
+.mp4-output small {
+  display: block;
+}
+.mp4 .checkline {
+  margin: 0;
+  font-size: 13px;
+  color: #ffd3b0;
+}
+.mp4 .checkline input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.mp4-history {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  min-width: 0;
+}
+.mp4-history h3 {
+  font-size: 14px;
+}
+.mp4-output {
+  padding-top: 8px;
+}
+.mp4-output button {
+  justify-content: flex-start;
+}
+.mp4-output button svg {
+  color: var(--accent);
+  width: 26px;
+  height: 26px;
+}
+.mp4-player {
+  width: 100%;
+  max-height: 60dvh;
+  background: black;
+  border-radius: 14px;
+  margin-block: 18px;
+}
+@media (max-width: 520px) {
+  .mp4 .mp4-spec {
+    gap: 6px;
+  }
+  .mp4-spec span {
+    padding-left: 6px;
+  }
+  .mp4-submit button,
+  .mp4-output .soft {
+    width: 100%;
+  }
+}
+@media (max-width: 660px) {
+  .task-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 14px;
+  }
+  .task-icon {
+    display: none;
+  }
+  .task-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .task-board .filters,
+  .task-board .tabs {
+    gap: 6px;
+  }
+  .task-board .tabs button {
+    font-size: 12px;
+    padding: 4px 8px;
+    min-height: 34px;
+  }
+  .task-board .pick,
+  .task-board .pick select {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 420px) {
+  .studio .top nav a svg {
+    display: none;
+  }
+}

@@ -2,7 +2,7 @@
 
 [Về kế hoạch chính](../PLAN.md) · [Chạy local và triển khai](LOCAL-VA-DEPLOY.md)
 
-**Bản phác thảo kỹ thuật ban đầu.** [Schema Quỹ đạo đang dùng](../apps/backend/migrations/versions/0001_studio.py) và [README](../README.md) mô tả bản đã triển khai. Các tên bảng, API và số mốc bên dưới thuộc [kế hoạch ban đầu](KE-HOACH-BAN-DAU.md). Khi triển khai tiếp, theo [PLAN.md](../PLAN.md) để giữ dữ liệu hiện có và thử xuất MP4 bằng tư liệu thật.
+**Bản phác thảo kỹ thuật ban đầu.** [Các migration Quỹ đạo](../apps/backend/migrations/versions/) và [README](../README.md) mô tả bản đã triển khai. Các tên bảng, API và số mốc bên dưới thuộc [kế hoạch ban đầu](KE-HOACH-BAN-DAU.md). Khi triển khai tiếp, theo [PLAN.md](../PLAN.md) để giữ dữ liệu hiện có và thử xuất MP4 bằng tư liệu thật.
 
 ## 1. Một thao tác đi qua hệ thống như thế nào?
 

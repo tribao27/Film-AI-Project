@@ -1,11 +1,18 @@
 from typing import Literal
 
+from fastapi import HTTPException
 from sqlalchemy import Engine, URL, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .config import Settings
 
 DatabaseStatus = Literal["connected", "unavailable", "unconfigured", "no_permission"]
+
+
+def database(engine: Engine | None):
+    if engine is None:
+        raise HTTPException(503, "Chưa cấu hình PostgreSQL.")
+    return engine.begin()
 
 
 def make_engine(settings: Settings) -> Engine | None:

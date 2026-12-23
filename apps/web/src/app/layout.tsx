@@ -6,6 +6,7 @@ import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/source-serif-4/500-italic.css";
 import "./globals.css";
 import "./editor.css";
+import "./tasks.css";
 import { Nav } from "@/components/studio-ui";
 
 export const metadata: Metadata = {

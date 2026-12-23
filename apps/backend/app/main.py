@@ -12,6 +12,8 @@ from .db import DatabaseStatus, check_database, make_engine
 from .storyboard import story_router
 from .studio import studio_router
 from .media import media_router
+from .jobs import jobs_router
+from .exports import exports_router
 
 
 class Health(BaseModel):
@@ -52,6 +54,8 @@ def create_app(settings: Settings) -> FastAPI:
     application.include_router(story_router(settings))
     application.include_router(studio_router(engine))
     application.include_router(media_router(engine,settings.storage_root))
+    application.include_router(jobs_router(engine))
+    application.include_router(exports_router(engine, settings.storage_root))
 
     @application.get("/health", response_model=Health, responses={503: {"model": Health}})
     def health(response: Response) -> Health:

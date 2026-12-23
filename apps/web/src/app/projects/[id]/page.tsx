@@ -4,6 +4,7 @@ import { ArrowRight, Clapperboard, FileText, Users, Film as FilmIcon } from "luc
 import { useFilm } from "@/components/workspace";
 import { Controls, StylePicker } from "@/components/studio-ui";
 import { Preview } from "@/components/preview";
+import { ExportPanel } from "@/components/export-panel";
 import { duration, renderFilm } from "@/lib/film";
 
 export default function Overview() {
@@ -34,6 +35,7 @@ export default function Overview() {
             ? "Gắn ảnh hoặc clip vào từng cảnh để xuất WebM. Bạn vẫn có thể tải kịch bản TXT."
             : "Đã đủ tư liệu cho bản dựng. Kiểm tra khung hình trước khi xuất."}
         </p>
+        <ExportPanel />
       </div>
       <section className="panel">
         <div className="eyebrow">Tổng quan</div>

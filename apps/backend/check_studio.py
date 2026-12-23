@@ -19,6 +19,8 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 from app.config import Settings
 from app.db import make_engine
 from app.main import create_app
+from app.worker import serve
+from check_jobs import check_jobs
 
 ROOT = Path(__file__).resolve().parent
 
@@ -44,12 +46,24 @@ def check_upgrade(settings, name):
                 INSERT INTO scenes(project_id,id,position,title,text,camera,duration,asset_id)
                 VALUES (:pid,:sid,0,'A','One','',4,:aid), (:pid,:empty,1,'B','Two','',5,NULL)
             """), ids)
+            conn.execute(text("""
+                INSERT INTO messages(project_id,position,who,model,text,scene_id)
+                VALUES (:pid,0,'ai','old','First',NULL),(:pid,1,'user','old','Second',:sid)
+            """), ids)
+            conn.execute(text("""
+                INSERT INTO script_versions(project_id,revision,story) VALUES (:pid,2,'Earlier story')
+            """), ids)
         command.upgrade(config, "head")
         with engine.begin() as conn:
             assert conn.execute(text("""
                 SELECT project_id,scene_id,version,asset_id,created_at FROM scene_versions
             """)).all() == [(ids["pid"], ids["sid"], 1, ids["aid"], None)]
             assert conn.scalar(text("SELECT revision FROM projects")) == 7
+            assert conn.execute(text("""
+                SELECT m.text,c.scene_id FROM messages m JOIN conversations c
+                ON c.project_id=m.project_id AND c.id=m.conversation_id ORDER BY m.position
+            """)).all() == [("First", None), ("Second", ids["sid"])]
+            assert conn.execute(text("SELECT story,shots FROM script_versions")).one() == ("Earlier story", None)
             assert conn.scalar(text("SELECT asset_id FROM scenes WHERE id=:sid"), ids) == ids["aid"]
             conn.execute(text("DELETE FROM projects WHERE id=:pid"), ids)
             conn.execute(text("DELETE FROM assets WHERE id=:aid"), ids)
@@ -87,6 +101,9 @@ def run():
             server = uvicorn.Server(uvicorn.Config(create_app(settings), log_level="error"))
             thread = threading.Thread(target=server.run, kwargs={"sockets":[sock]}, daemon=True)
             thread.start()
+            queue = make_engine(settings)
+            stop = threading.Event()
+            worker = threading.Thread(target=serve, args=(queue, settings, stop), daemon=True)
             try:
                 for _ in range(100):
                     if server.started:
@@ -94,13 +111,22 @@ def run():
                     time.sleep(.05)
                 if not server.started:
                     raise RuntimeError("Test server could not start")
+                base = f"http://127.0.0.1:{port}"
+                check_jobs(queue, settings, name, base)
+                if "--jobs-only" in sys.argv:
+                    return 0
+                worker.start()
                 npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
                 return subprocess.run(
                     [npm, "test"], cwd=ROOT.parent/"web",
-                    env={**os.environ, "ORBIT_TEST_API":f"http://127.0.0.1:{port}","LIVE_DB":"1"},
+                    env={**os.environ, "ORBIT_TEST_API":base,"LIVE_DB":"1"},
                     check=False
                 ).returncode
             finally:
+                stop.set()
+                if worker.is_alive():
+                    worker.join(timeout=60)
+                queue.dispose()
                 server.should_exit = True
                 thread.join(timeout=10)
     finally:

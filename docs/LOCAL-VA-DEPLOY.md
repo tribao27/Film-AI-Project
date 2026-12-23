@@ -109,16 +109,16 @@ Chạy lệnh sau trong PowerShell. Nhập mật khẩu mới của **phim_ai_ap
 
 Nếu thấy `phim_ai | phim_ai_app | t`, tài khoản ứng dụng đăng nhập thành công và có quyền tạo bảng trong schema `public`. Nếu cột cuối là `f`, kiểm tra quyền trước khi chạy migration. Nếu mật khẩu không đúng, hãy kiểm tra lại mật khẩu của tài khoản ứng dụng. Không cần tạo lại database.
 
-### Bước 4 · Cài FFmpeg khi bắt đầu tạo clip
+### Bước 4 · Cài FFmpeg và FFprobe cho worker
 
 1. Vào [trang tải FFmpeg](https://ffmpeg.org/download.html) → Windows → [Windows builds from gyan.dev](https://www.gyan.dev/ffmpeg/builds/). Ở phần **release builds**, tải **ffmpeg-release-essentials.zip**.
 2. Giải nén, mở thư mục có chứa `bin`. Đặt thư mục đó tại `D:\PhimAI\ffmpeg`. Kiểm tra file `D:\PhimAI\ffmpeg\bin\ffmpeg.exe` tồn tại. Tránh lồng thêm một cấp thư mục mang số phiên bản.
-3. Trong Start, tìm **Edit environment variables for your account**. Ở phần **User variables**, chọn **Path** → **Edit** → **New**, thêm `D:\PhimAI\ffmpeg\bin`. Giữ nguyên các mục cũ. Bấm **OK** rồi mở lại PowerShell.
-4. Chạy hai lệnh sau. Mỗi lệnh cần in ra phiên bản tương ứng.
+3. Worker tự tìm `D:\PhimAI\ffmpeg\bin\ffprobe.exe` và `ffmpeg.exe` cạnh nhau. Nếu dùng vị trí khác, khai báo `FFPROBE_PATH` và `FFMPEG_PATH` trong `apps/backend/.env` hoặc thêm thư mục chứa hai tệp vào PATH. Để xuất MP4, dùng bản có bộ mã hóa `libx264` và bộ lọc `scale` hỗ trợ `reset_sar`.
+4. Chạy hai lệnh sau để kiểm tra khi dùng đường dẫn mặc định.
 
 ```powershell
-ffmpeg -version
-ffprobe -version
+& 'D:\PhimAI\ffmpeg\bin\ffmpeg.exe' -version
+& 'D:\PhimAI\ffmpeg\bin\ffprobe.exe' -version
 ```
 
 ### Chạy bản hiện tại
@@ -127,6 +127,8 @@ Nếu mới tải dự án về máy, chạy `npm ci --cache D:\PhimAI\npm-cache
 
 Mở hai cửa sổ CMD theo [hướng dẫn chạy và xem dữ liệu trong pgAdmin](../README.md). Trong `apps/web`, chạy `npm run dev` rồi mở [giao diện local](http://127.0.0.1:3000). Trong `apps/backend`, chạy `D:\PhimAI\.venv\Scripts\uvicorn.exe app.main:app --reload` rồi mở [Swagger UI](http://127.0.0.1:8000/docs).
 
+Mở cửa sổ CMD thứ ba trong `apps/backend`, chạy `D:\PhimAI\.venv\Scripts\python.exe -m app.worker` và xem trạng thái tại [Tác vụ](http://127.0.0.1:3000/tasks). Mỗi schema PostgreSQL chỉ nhận một worker. Khởi động lại worker khi sửa cấu hình.
+
 | Thành phần | Cấu hình local |
 | --- | --- |
 | Next.js | API mặc định ở `http://127.0.0.1:8000`. Đổi bằng `NEXT_PUBLIC_API_BASE_URL` trong `apps/web/.env.local` nếu cần. [Biến NEXT_PUBLIC_ có thể được đọc từ trình duyệt](https://nextjs.org/docs/app/guides/environment-variables), chỉ dùng cho thông tin công khai. |
@@ -134,7 +136,7 @@ Mở hai cửa sổ CMD theo [hướng dẫn chạy và xem dữ liệu trong pg
 | PostgreSQL | Host `127.0.0.1`, port `5432`, DB `phim_ai`, user `phim_ai_app`. FastAPI đọc mật khẩu từ `DB_PASSWORD` trong `apps/backend/.env` hoặc từ biến môi trường. Dùng SQLAlchemy với driver `postgresql+psycopg`. |
 | Git | Loại `.env`, `.env.local`, `.venv/`, `__pycache__/`, `.next/`, `node_modules/` và `/storage/` ở gốc khỏi Git. Chỉ lưu `.env.example` với giá trị minh họa. |
 
-Uvicorn với `--reload` nạp lại khi sửa tệp Python. Khi sửa `.env`, nhấn `Ctrl+C` rồi chạy lại lệnh Uvicorn. Next.js tự cập nhật khi sửa giao diện. Chạy Alembic theo [README](../README.md) trước khi mở trang dự án. Worker và FFmpeg nằm trong lộ trình tạo clip. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
+Uvicorn với `--reload` nạp lại khi sửa tệp Python. Khi sửa `.env`, nhấn `Ctrl+C` rồi chạy lại lệnh Uvicorn. Next.js tự cập nhật khi sửa giao diện. Chạy Alembic theo [README](../README.md) trước khi mở trang dự án và chạy worker. Theo dõi dung lượng ổ E vì `node_modules` và `.next` nằm cùng source.
 
 Dockerfile cho Render có thể viết khi chuẩn bị triển khai. Máy phát triển không cần Docker để chạy các bước ở trên.
 

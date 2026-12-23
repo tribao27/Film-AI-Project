@@ -10,6 +10,7 @@ import {
   Sparkles,
   Settings2,
   Library,
+  ListChecks,
   FolderOpen,
   House,
   Film,
@@ -100,6 +101,7 @@ export function Nav() {
               [House, "Tạo phim", "/"],
               [FolderOpen, "Dự án của tôi", "/projects"],
               [Library, "Thư viện", "/library"],
+              [ListChecks, "Tác vụ", "/tasks"],
             ] as const
           ).map(([Icon, t, url]) => (
             <Link

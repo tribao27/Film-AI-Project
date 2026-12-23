@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Captions, Expand, Pause, Play, Download, FileText, Film, X } from "lucide-react";
 import { atTime, clock, type Project } from "@/lib/film";
 import { exportBoard, script } from "@/lib/export";
@@ -183,9 +184,8 @@ export function ExportModal({ film, close }: { film: Project; close: () => void 
         {film.title} · {film.ratio} · {film.seconds} giây
       </p>
       <p className="explain">
-        Trình duyệt ghép {film.shots.some((s) => s.clip) ? "tư liệu" : "ảnh tĩnh"} của{" "}
-        {film.shots.length} cảnh theo thời gian đã chọn. Video không có âm thanh. Giữ tab này mở trong
-        lúc xuất.
+        MP4 ghép các clip trong nền và lưu từng bản để tải lại. WebM dùng được cả ảnh và clip,
+        cần giữ tab mở khi xuất. Cả hai định dạng đều chưa có âm thanh.
       </p>
       <label className="row checkline">
         <input
@@ -195,7 +195,7 @@ export function ExportModal({ film, close }: { film: Project; close: () => void 
           onChange={(e) => setCaptions(e.target.checked)}
         />
         <Captions />
-        Thêm mô tả cảnh làm phụ đề
+        Thêm mô tả cảnh làm phụ đề cho WebM
       </label>
       {busy ? (
         <>
@@ -210,9 +210,12 @@ export function ExportModal({ film, close }: { film: Project; close: () => void 
         </>
       ) : (
         <div className="exports">
+          <Link className="soft" href={"/projects/" + film.id + "#mp4"} onClick={close}>
+            <Film /> Xuất MP4 và xem lịch sử
+          </Link>
           {missing > 0 && (
             <p className="hint">
-              Còn {missing} cảnh cần gắn ảnh hoặc clip trong mục Phân cảnh để xuất video.
+              Còn {missing} cảnh cần gắn ảnh hoặc clip trong mục Phân cảnh để xuất WebM.
             </p>
           )}
           <button className="primary" disabled={missing > 0} onClick={render}>

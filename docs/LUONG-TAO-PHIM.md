@@ -1,10 +1,14 @@
 # Quỹ đạo · Từ cốt truyện đến phim ngắn
 
-Tài liệu này mô tả thứ tự thao tác khi làm phim. Xem [kế hoạch thực hiện](../PLAN.md) để biết thứ tự phát triển, ước tính và cách nghiệm thu. Phần xuất MP4 cơ bản sẽ được làm sớm ở mốc 1C để thử bằng clip tải lên.
+Tài liệu này mô tả thứ tự thao tác khi làm phim. Xem [kế hoạch thực hiện](../PLAN.md) để biết thứ tự phát triển, ước tính và cách nghiệm thu.
 
 ## 1. Bản đang chạy
 
-[Tám trang Quỹ đạo và cách chạy](../README.md) đã có quản lý phim, biên tập, hồ sơ nhân vật, lưu tư liệu và cài đặt. Chọn viết tay để dựng từ chính câu chữ của mình, hoặc GPT-OSS để tạo ba cảnh và chat sau khi cấu hình Groq. Ảnh và clip do bạn chọn từ thư viện. Đầu ra hiện tại là TXT hoặc WebM không âm thanh.
+[Quỹ đạo](../README.md) đã có quản lý phim, biên tập, hồ sơ nhân vật, lưu tư liệu và cài đặt. Chọn viết tay để dựng từ chính câu chữ của mình, hoặc GPT-OSS để tạo ba cảnh và chat sau khi cấu hình Groq. Ảnh và clip do bạn chọn từ thư viện. Có thể tải kịch bản TXT, tạo WebM từ ảnh và clip hoặc ghép MP4 từ clip. Cả hai loại video đều chưa có tiếng.
+
+Ở **Phân cảnh**, gắn MP4 hoặc WebM và bấm **Kiểm tra clip**. [Worker local](../README.md#kiểm-tra-clip-trong-nền) đọc kích thước, thời lượng và codec của tệp. Theo dõi trong **Tác vụ** và chọn **Mở cảnh** để quay lại cảnh gốc.
+
+Ở **Tổng quan → Phim MP4**, kiểm tra các clip còn lại trong một lần bấm. Sửa cảnh bị thiếu clip hoặc lỗi tệp. Xác nhận giữ khung hình cuối nếu clip ngắn. Chọn [Xuất MP4](../README.md#xuất-mp4-trong-nền) rồi xem và tải lại ở **Bản đã xuất**. Muốn dùng clip khác, thay ở **Phân cảnh** và xuất thêm một bản.
 
 ## 2. Thử nghiệm
 
@@ -34,11 +38,13 @@ flowchart TD
 
 Mỗi dự án mới được lưu trực tiếp qua FastAPI. Nhập dự án cũ từ trình duyệt là tùy chọn. Các endpoint dùng tiền tố /api/v1. Khi hai tab chỉnh sửa trùng dự án, máy chủ từ chối phiên bản cũ và cho phép tải lại.
 
+Trong **Phân cảnh**, gắn ảnh hoặc clip rồi chọn **Thay tư liệu**. Mở **Phiên bản tư liệu** để so sánh hai bản A/B và chọn **Dùng bản này**. Bạn có thể đổi thứ tự cảnh hoặc nhân bản phim mà vẫn giữ được các bản của từng cảnh. Xem [hướng dẫn thao tác](../README.md#so-sánh-và-khôi-phục-tư-liệu-của-một-cảnh).
+
 ### Mốc 2 · Duyệt hình trước khi sinh chuyển động
 
 Tạo một mục **Nhân vật và bối cảnh** dùng chung cho phim. Cho phép chốt tên, trang phục, đạo cụ, màu sắc và ảnh tham chiếu. Mỗi cảnh chỉ mô tả điều thay đổi. Gợi ý để biên kịch trả thêm mô tả hình ảnh và chuyển động tách riêng. Dùng ảnh do người dùng cung cấp hoặc thử tạo ảnh cho riêng cảnh đã chọn.
 
-- Thêm nút **Tạo ảnh** bên cạnh **Thay tư liệu**, nút **Giữ ảnh này** và chế độ so sánh A/B. Khi sửa truyện, đánh dấu ảnh có thể đã cũ và giữ bản được chọn đến khi người dùng thay thế.
+- Thêm nút **Tạo ảnh** bên cạnh **Thay tư liệu** và đưa ảnh tạo được vào danh sách phiên bản để so sánh A/B. Khi sửa truyện, đánh dấu ảnh có thể đã cũ và giữ bản được chọn đến khi người dùng thay thế.
 - Đã có thể tải clip lên từ công cụ bên ngoài. Chuẩn hóa định dạng và kiểm tra thời lượng bằng FFmpeg trước khi ghép.
 - **Đạt khi** cả ba cảnh giữ nhận diện nhân vật ở mức người dùng chấp nhận. Thử lại cảnh 2 không phát sinh yêu cầu mới cho cảnh 1 và 3.
 

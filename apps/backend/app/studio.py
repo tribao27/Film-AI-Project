@@ -1,4 +1,5 @@
 """PostgreSQL operations for a single-user local studio."""
+import json
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -6,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Engine, text
 
+from .db import database
 from .storyboard import Model
 
 
@@ -70,12 +72,6 @@ class Project(Strict):
             if not set(scene.cast) <= people or len(set(scene.cast)) != len(scene.cast):
                 raise ValueError("Nhân vật không thuộc dự án.")
         return self
-
-
-def database(engine: Engine | None):
-    if engine is None:
-        raise HTTPException(503, "Chưa cấu hình PostgreSQL.")
-    return engine.begin()
 
 
 def row_for(conn, pid, lock=False):
@@ -168,12 +164,19 @@ def sync_children(conn, project: Project):
             FROM messages WHERE project_id=:pid
         """), {"pid": pid}).mappings()
     }
+    changes = [row for row in ordered(project.messages) if row != recorded.get(row["pos"])]
     batch("""
-        INSERT INTO messages(project_id,position,who,model,text,scene_id)
-        VALUES (:pid,:pos,:who,:model,:text,:scene_id)
+        INSERT INTO conversations(project_id,scene_id) VALUES (:pid,:sid)
+        ON CONFLICT (project_id,scene_id) DO NOTHING
+    """, [dict(pid=pid, sid=sid) for sid in {r["scene_id"] for r in changes}])
+    batch("""
+        INSERT INTO messages(project_id,position,who,model,text,scene_id,conversation_id)
+        SELECT :pid,:pos,:who,:model,:text,c.scene_id,c.id FROM conversations c
+        WHERE c.project_id=:pid AND c.scene_id IS NOT DISTINCT FROM CAST(:scene_id AS uuid)
         ON CONFLICT (project_id,position) DO UPDATE SET
-            who=excluded.who, model=excluded.model, text=excluded.text, scene_id=excluded.scene_id
-    """, [row for row in ordered(project.messages) if row != recorded.get(row["pos"])])
+            who=excluded.who, model=excluded.model, text=excluded.text, scene_id=excluded.scene_id,
+            conversation_id=excluded.conversation_id
+    """, changes)
 
 
 def remember_media(conn, pid: UUID, copy_from: UUID | None):
@@ -203,7 +206,19 @@ def remember_media(conn, pid: UUID, copy_from: UUID | None):
     """), {"pid": pid})
 
 
-def store(conn, project: Project, creating: bool, copy_from: UUID | None = None):
+def snapshot(conn, project: Project, reason: str):
+    """Keep legacy revisions readable. Only the current revision can be completed."""
+    conn.execute(text("""
+        INSERT INTO script_versions(project_id,revision,story,shots,reason)
+        VALUES (:pid,:revision,:story,CAST(:shots AS jsonb),:reason)
+        ON CONFLICT (project_id,revision) DO UPDATE
+            SET shots=excluded.shots,reason=excluded.reason
+        WHERE script_versions.shots IS NULL OR excluded.reason='checkpoint'
+    """), dict(pid=project.id, revision=project.revision, story=project.story,
+               shots=json.dumps(project.model_dump(mode="json")["shots"]), reason=reason))
+
+
+def store(conn, project: Project, creating: bool, copy_from: UUID | None = None, *, reason=None):
     pid = project.id
     base = project.model_dump(exclude={"characters","shots","messages"})
     changed = True
@@ -217,11 +232,17 @@ def store(conn, project: Project, creating: bool, copy_from: UUID | None = None)
         previous = row_for(conn, pid, lock=True)
         if previous["deleted_at"] or project.revision != previous["revision"]:
             raise HTTPException(409, "Phim đã thay đổi ở tab khác. Sao chép phần sửa trước khi tải lại.")
-        locked = dict(conn.execute(text("""
-            SELECT id,asset_id FROM scenes WHERE project_id=:pid AND locked
-        """), {"pid": pid}).all())
-        if any(s.locked and s.id in locked and s.asset_id != locked[s.id] for s in project.shots):
-            raise HTTPException(409, "Mở khóa cảnh trước khi thay tư liệu.")
+        incoming = {s.id: s for s in project.shots}
+        for original in conn.execute(text("""
+            SELECT id,title,text,camera,duration,asset_id,
+              ARRAY(SELECT character_id FROM scene_characters
+                    WHERE project_id=:pid AND scene_id=s.id ORDER BY character_id) AS cast
+            FROM scenes s WHERE project_id=:pid AND locked
+        """), {"pid": pid}).mappings():
+            scene = incoming.get(original["id"])
+            if (not scene or sorted(scene.cast) != original["cast"] or
+                    any(getattr(scene, k) != v for k, v in original.items() if k != "cast")):
+                raise HTTPException(409, "Mở khóa cảnh trước khi thay đổi hoặc xóa nội dung đã khóa.")
         changed = previous["story"] != project.story
         conn.execute(text("""
             UPDATE projects SET title=:title,story=:story,model=:model,style=:style,ratio=:ratio,
@@ -236,10 +257,9 @@ def store(conn, project: Project, creating: bool, copy_from: UUID | None = None)
                 or any(kinds.get(key) not in ("video","image") for key in sources)):
             raise HTTPException(422, "Tư liệu không tồn tại hoặc sai định dạng.")
 
-    if changed:
-        conn.execute(text("""
-            INSERT INTO script_versions (project_id,revision,story)
-            VALUES (:id,:revision+1,:story)"""), base)
+    if changed or reason:
+        snapshot(conn, project.model_copy(update={"revision": project.revision + 1}),
+                 reason or ("initial" if creating else "story"))
     sync_children(conn, project)
     remember_media(conn, pid, copy_from)
     return {"id":pid,"revision":project.revision+1}
@@ -323,7 +343,7 @@ def studio_router(engine: Engine | None):
     def history(pid:UUID):
         with database(engine) as conn:
             return conn.execute(text("""
-                SELECT story,revision,created_at FROM script_versions
+                SELECT story,revision,created_at,shots,reason FROM script_versions
                 WHERE project_id=:pid ORDER BY revision DESC"""),{"pid":pid}).mappings().all()
 
     @router.get("/settings",response_model=Preferences)

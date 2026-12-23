@@ -68,6 +68,7 @@ export default function LibraryPage() {
               <small>
                 {a.mime} · {Math.ceil(a.size_bytes / 1024)} KB · {a.uses} lượt gắn
                 {!!a.history_uses && ` · ${a.history_uses} bản lưu`}
+                {!!a.export_uses && " · Đã dùng để xuất MP4"}
               </small>
             </button>
           ))}
@@ -84,7 +85,7 @@ export default function LibraryPage() {
               Tải xuống
             </a>
             <button
-              disabled={!!item.uses || !!item.history_uses}
+              disabled={!!item.uses || !!item.history_uses || !!item.export_uses}
               className="soft"
               onClick={async () => {
                 if (!confirm("Xóa vĩnh viễn tệp " + item.name + " khỏi máy chủ?")) return;
@@ -102,6 +103,9 @@ export default function LibraryPage() {
             </button>
           </div>
           {!!item.uses && <p>Tệp đang gắn với cảnh hoặc nhân vật, kể cả trong thùng rác.</p>}
+          {!!item.export_uses && (
+            <p>Tệp thuộc một lần xuất MP4. Hệ thống giữ lại để bạn có thể tải hoặc thử lại.</p>
+          )}
           {!!item.history_uses && (
             <p>
               Tệp được giữ trong lịch sử phiên bản để bạn có thể khôi phục, kể cả sau khi gỡ khỏi cảnh.

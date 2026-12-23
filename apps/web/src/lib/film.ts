@@ -20,6 +20,7 @@ export type Asset = {
   size_bytes: number;
   uses: number;
   history_uses?: number;
+  export_uses?: number;
   created_at: string;
 };
 export type Person = {

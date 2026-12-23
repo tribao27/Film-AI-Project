@@ -17,16 +17,28 @@ import { useFilm } from "./workspace";
 import { AssetPicker, Media } from "./studio-ui";
 import { Preview } from "./preview";
 import { SceneVersions } from "./scene-versions";
+import { SceneCheck, states, useJobs } from "./jobs";
 import { fresh, renderFilm, clock, type Shot } from "@/lib/film";
 
-export default function Storyboard() {
+export default function Storyboard({ initialScene }: { initialScene?: string }) {
   const { film, assets, added, update, base, saved } = useFilm();
-  const [index, focus] = useState(0),
+  const queue = useJobs(film.id);
+  const [index, focus] = useState(() =>
+      Math.max(
+        0,
+        film.shots.findIndex((shot) => shot.id === initialScene),
+      ),
+    ),
     [picker, open] = useState(false),
     [undo, snap] = useState<Shot[] | null>(null),
     [seek, jump] = useState(0);
   const { shots } = film,
     s = shots[index];
+  const checks = shots.map((shot) =>
+    queue.data?.items.find(
+      (j) => j.scene_id === shot.id && j.asset_id === shot.asset_id && j.kind === "probe",
+    ),
+  );
   const [drag, dragging] = useState<number | null>(null);
   function select(i: number) {
     focus(i);
@@ -116,6 +128,11 @@ export default function Storyboard() {
                 </small>
               </span>
               <span className="truncate">{shot.title || "Cảnh " + (i + 1)}</span>
+              {checks[i] && (
+                <small className={"shot-job " + checks[i].status}>
+                  {states[checks[i].status][0]}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -253,6 +270,16 @@ export default function Storyboard() {
           </div>
         </fieldset>
         <SceneVersions key={s.id} scene={s} number={index + 1} choose={applyAsset} />
+        {assets.some((a) => a.id === s.asset_id && a.kind === "video") && (
+          <SceneCheck
+            key={s.id + "-" + s.asset_id}
+            scene={s}
+            project={film.id}
+            saved={saved}
+            job={checks[index]}
+            queue={queue}
+          />
+        )}
         <p className="hint">
           {s.locked
             ? "Mở khóa để chỉnh nội dung."
